@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Chapter 21 standards explorer</title>
+<meta name="claude:search" content="Interactive explorer for Maine's Chapter 21 shoreland forestry standards. Draw or upload an area, pick a compliance route, set stumpage and carbon values, compare scenarios, and see landowner cost, public benefit and break-even carbon value, with a per-feature table from an uploaded shapefile.">
+<link rel="stylesheet" href="vendor/fonts/inter.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+:root{--bg:#FAFAF9;--surf:#fff;--surf2:#F3F3F1;--line:#E3E2DE;--line2:#CBCAC4;--ink:#161715;--mut:#5C5F59;
+--acc:#1a3d28;--acc-h:#12301f;--acc-t:#E4EEE8;--acc-on:#fff;--c-cost:#C2410C;--c-car:#2F5FD0;--c-svc:#7C3AED;--c-pub:#A16207;--map:#EFEDE4;--ink-aoi:#111;
+--ease:cubic-bezier(0.25,1,0.5,1)}
+:root[data-theme=dark]{--bg:#0E110F;--surf:#151915;--surf2:#1B201B;--line:#2A312B;--line2:#3B453C;--ink:#ECEFEA;--mut:#A3AAA2;
+--acc:#7CC59B;--acc-h:#98d6b2;--acc-t:#1C2D23;--acc-on:#0E110F;--c-cost:#FB923C;--c-car:#7DA2F5;--c-svc:#B79AF5;--c-pub:#E5B84A;--map:#101612;--ink-aoi:#fff}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Inter Variable",Inter,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.015em}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--surf);position:sticky;top:0;z-index:20}
+.logo{background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;display:flex}.logo img{height:36px;display:block}
+.top h1{font-size:18px}.top p{margin:0;color:var(--mut);font-size:12px}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line2);background:var(--surf);border-radius:6px;padding:6px 12px;font-size:13px;transition:background-color 200ms var(--ease),border-color 200ms var(--ease)}
+.btn:hover{background:var(--acc-t);border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-on)}.btn.pri:hover{background:var(--acc-h)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.method{padding:8px 24px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line);background:var(--surf2)}
+.method b{color:var(--ink)}.method button{background:none;border:0;color:var(--acc);text-decoration:underline;padding:0;font-size:12px}
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;padding:20px 24px;max-width:1520px;margin:auto;align-items:start}
+.rail{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+details.sec{border:1px solid var(--line);background:var(--surf);border-radius:8px;margin-bottom:10px}
+details.sec>summary{list-style:none;padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";color:var(--mut);font-weight:400;font-size:16px}
+details.sec[open]>summary::after{content:"\2212"}
+details.sec>.body{padding:2px 14px 14px}
+.lab{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;min-width:0;padding:7px 8px;border:1px solid var(--line2);background:var(--surf);border-radius:6px;font-size:13px;line-height:1.25;transition:background-color 200ms var(--ease),border-color 200ms var(--ease)}
+.seg button small{display:block;color:var(--mut);font-size:12px}
+.seg button:hover{background:var(--acc-t)}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-on)}.seg button.on small{color:inherit;opacity:.85}
+.ctl{margin-top:12px}.ctl-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ctl .rst{background:none;border:0;padding:0;text-align:left;font-size:12px;color:var(--mut);line-height:1.35;flex:1}
+.ctl .rst:hover{color:var(--ink);text-decoration:underline}
+.ctl .num{width:78px;text-align:right;border:1px solid var(--line2);background:var(--surf);border-radius:5px;padding:2px 6px;font-size:13px;font-weight:600}
+.ctl .u{font-size:12px;color:var(--mut);margin-left:4px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px}.chk input{accent-color:var(--acc)}
+.note{font-size:12px;color:var(--mut)}
+.scope{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.scope .tag{font-size:13px}.scope .tag b{font-weight:650}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);background:var(--surf);border-radius:8px;padding:14px 16px;min-width:0}
+.kpi small{display:block;color:var(--mut);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.kpi strong{display:block;font-size:26px;line-height:1.2;margin-top:4px;letter-spacing:-.02em}
+.kpi em{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-top:2px}
+.split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;margin-bottom:16px}
+.card{border:1px solid var(--line);background:var(--surf);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:14px;margin-bottom:10px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.tools .seg{flex:0 1 auto}.tools .seg button{flex:0 0 auto;padding:6px 10px}
+.opts{min-height:30px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-bottom:8px}
+.opts input[type=range]{width:160px;margin:0}.opts input[type=number]{width:64px;border:1px solid var(--line2);background:var(--surf);border-radius:5px;padding:2px 6px}
+#map{height:520px;border:1px solid var(--line);border-radius:6px;background:var(--map)}
+.leaflet-container{font:12px "Inter Variable",Inter,system-ui,sans-serif;background:var(--map)}
+.grat{color:var(--mut);font-size:11px;white-space:nowrap}.twn{color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 0 3px var(--map),0 0 3px var(--map)}
+.pl{padding:6px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--surf);color:var(--ink);font:13px inherit;width:150px}.views{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.views:empty{display:none}.views button{padding:3px 9px;border:1px solid var(--line2);border-radius:999px;background:var(--surf);font-size:12px}.views button.x{padding:3px 7px;color:var(--mut)}
+#thrSeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;margin-top:8px}
+.lg label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.lg input{accent-color:var(--acc)}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.read{font-size:12px;color:var(--mut);margin-top:6px;min-height:18px}
+.chartbox{position:relative;height:250px}.chartbox.t{height:300px}.chartbox.s{height:280px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:4px 0 16px;overflow:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap;transition:color 200ms var(--ease),border-color 200ms var(--ease)}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.scn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.sc{border:1px solid var(--line);background:var(--surf);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;transition:border-color 200ms var(--ease),background-color 200ms var(--ease)}
+.sc:hover{border-color:var(--acc)}.sc.on{border-color:var(--acc);background:var(--acc-t)}
+.sc h4{font-size:14px}.sc p{margin:0;font-size:12px;color:var(--mut);flex:1}
+.sc dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}.sc dt{color:var(--mut)}.sc dd{margin:0;font-weight:650;text-align:right}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.tw{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;text-align:center;vertical-align:middle;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--surf);font-weight:700;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);z-index:1}
+thead th.s{cursor:pointer}thead th.s:hover{color:var(--acc)}
+tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+tbody tr{transition:background-color 200ms var(--ease)}tbody tr:hover{background:var(--acc-t)}tbody tr.sel{background:var(--acc-t)}
+td.wrap,th.wrap{white-space:normal}
+.drop{border:1.5px dashed var(--line2);border-radius:8px;padding:18px;text-align:center;color:var(--mut);font-size:13px;margin-bottom:12px;transition:border-color 200ms var(--ease),background-color 200ms var(--ease)}
+.drop.over{border-color:var(--acc);background:var(--acc-t)}
+.frow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px}
+.frow select,.frow input[type=text]{border:1px solid var(--line2);background:var(--surf);border-radius:6px;padding:5px 8px;font-size:13px}
+.card table th{white-space:normal}#aoitab th,#aoitab td{padding:7px 6px}.prose{font-size:13px;line-height:1.6;max-width:92ch}.prose p{margin:0 0 10px}
+@media(max-width:1100px){.scn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);padding:14px}.rail{position:static;max-height:none;padding:0}.split,.grid2{grid-template-columns:1fr}.top{padding:10px 14px;flex-wrap:wrap}.top h1{font-size:16px}.top p{display:none}.method{padding:8px 14px}#map{height:420px}}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi strong{font-size:22px}.scn{grid-template-columns:1fr}}
+</style></head><body>
+<header class="top"><div class="logo"><img src="logo.png" alt="Center for Research on Sustainable Forests logo"></div>
+<div><h1>Chapter 21 standards explorer</h1><p>Cost and benefit of Maine's shoreland harvest limits. Draft 15 December 2026.</p></div><div class="sp"></div>
+<button class="btn" id="bCopy" title="Copy a text summary of the current scenario">Copy summary</button><button class="btn" id="bReset" title="Restore default inputs, keep area and zones">Reset inputs</button><button class="btn" id="bTheme" title="Switch light and dark">Theme</button></header>
+<div class="method"><b>Draft.</b> Areas come from the 10 m zone raster. Stocks (FIA zone means or the CONUS standing value raster), harvest behavior, product mix and carbon content come from US Forest Service FIA; prices from Maine Forest Service. Intervals are 95% plot-cluster bootstrap (<span id="bootn">loading</span>), sampling error only; price, carbon and service inputs are scenarios with no interval. Several inputs are unsourced and flagged in the method. Discount rate, leakage share, deferral recovery and service values are scenario inputs, not data. Cost is an upper bound unless deferral recovery is above zero. <button id="bEv">Sources and method</button></div>
+<div class="app">
+<aside class="rail" id="rail">
+ <details class="sec" open><summary>Compliance route</summary><div class="body">
+  <div class="seg" id="opt"><button data-o="1" class="on">Option 1<small>40% volume</small></button><button data-o="2">Option 2<small>basal area</small></button><button data-o="3">Option 3<small>outcome plan</small></button></div>
+  <span class="lab">Standing stock source</span><div class="seg" id="srcSeg"><button data-s="fia" class="on">FIA zone means<small>volume</small></button><button data-s="ras" id="srcR">Value raster<small>USD to volume</small></button></div>
+  <span class="lab" style="margin-top:10px">Stream catchment thresholds</span><div class="seg" id="thrSeg"><button data-t="0.5">0.5x</button><button data-t="0.75">0.75x</button><button data-t="1" class="on">1x</button><button data-t="1.25">1.25x</button><button data-t="1.5">1.5x</button><button data-t="2">2x</button></div><span class="lab" style="margin-top:10px">Zone prices</span><div class="seg" id="spwSeg"><button data-w="0" class="on">Statewide mix</button><button data-w="1" id="spwB">By species</button></div>
+  <p class="note" id="thrnote" style="margin:8px 0 0"></p>
+  <p class="note" id="srcnote" style="margin:8px 0 0"></p></div></details>
+ <details class="sec" open><summary>Zones counted</summary><div class="body"><div id="zones"></div><p class="note" style="margin:8px 0 0">You can also click a bar in the zone chart.</p></div></details>
+ <details class="sec" open><summary>Harvest behavior</summary><div class="body"><div id="sl1"></div>
+  <span class="lab">Baseline for harvest behavior</span><div class="seg" id="base"><button data-b="observed" class="on">Observed in zones</button><button data-b="free">As outside zones</button></div>
+  <p class="note" style="margin:8px 0 0">The second option applies the harvest rate seen on forest outside the zones to every zone (GAP excluded): a pre-rule counterfactual.</p></div></details>
+ <details class="sec" open><summary>Stumpage</summary><div class="body"><span class="lab" style="margin-top:2px">MFS statewide price year</span><div class="seg" id="yr"></div><div id="pbasis" class="note" style="margin:8px 0 0"></div><div id="sl2a"></div></div></details>
+ <details class="sec" open><summary>Carbon and services</summary><div class="body"><span class="lab" style="margin-top:2px">Carbon value presets</span><div class="seg" id="cpre"></div><div class="note" id="cnote" style="margin-top:8px"></div><div id="sl2b"></div></div></details>
+ <details class="sec" open><summary>Time and recovery</summary><div class="body"><div id="sl2c"></div></div></details>
+ <details class="sec" open><summary>Policy levers</summary><div class="body"><div id="sl3"></div></div></details>
+</aside>
+<main>
+ <div class="scope"><div class="tag" id="aoitag"></div><div class="seg" id="view" style="flex:0 1 auto"><button data-v="land" class="on">Landowner</button><button data-v="pub">Public benefit</button><button data-v="pol">Policy designer</button></div></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="split">
+  <section class="card"><h3>Area of interest</h3>
+   <div class="lyrs" style="display:flex;gap:16px;flex-wrap:wrap;margin:0 0 8px;font-size:13px"><label><input type="checkbox" id="lyC" checked> County lines</label><label><input type="checkbox" id="lyT"> Town and township lines</label><span class="note" style="margin:0">Click a county, town or township in Whole state view to use it as the area.</span></div>
+   <div class="tools"><div class="seg" id="tools"><button data-m="state" class="on">Whole state</button><button data-m="poly">Polygon</button><button data-m="rect">Rectangle</button><button data-m="circle">Circle</button></div>
+    <button class="btn sm" id="bView" title="Use the current map window as the area">Map window</button><button class="btn sm pri" id="bUp" title="GeoJSON, zipped shapefile, or .shp with .dbf and .prj. Read in your browser; nothing is uploaded.">Upload shapefile</button><button class="btn sm" id="bUndo">Undo point</button><button class="btn sm" id="bClr">Clear</button>
+    <input id="place" list="towns" class="pl" placeholder="Fly to a town" aria-label="Fly to a town or place"><datalist id="towns"></datalist><button class="btn sm" id="bSave" title="Save the current map view">Save view</button>
+    <input type="file" id="shpin" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.geojson,.json" hidden></div>
+   <div class="views" id="views"></div><div class="opts" id="opts"></div>
+   <div id="map" role="application" aria-label="Map of Chapter 21 harvest limited zones in Maine"></div>
+   <div class="lg" id="lg"></div><p class="note" style="margin:6px 0 0">Teal shades run from the widest buffer (dark) to the narrowest (light); pink is GAP land; tan is exempt wetland. Orange is cost in every chart and on the feature map. Zone widths are exaggerated at state scale, because each map cell is 0.002 degrees.</p><div class="read" id="read">Move over the map to read zone shares at the cursor.</div></section>
+  <section class="card"><h3 id="ct">Annual landowner cost by zone</h3><div class="chartbox"><canvas id="chZone" aria-label="Bar chart by zone"></canvas></div>
+   <p class="note" style="margin:6px 0 10px">Click a bar to count or drop that zone. Dimmed bars are not counted.</p>
+   <div class="tw"><table id="aoitab"></table></div><p class="note" id="mapnote" style="margin:8px 0 0"></p></section>
+ </div>
+ <nav class="tabs" id="tabs" role="tablist"><button role="tab" data-t="sc" aria-selected="true">Scenarios</button><button role="tab" data-t="se" aria-selected="false">Sensitivity</button><button role="tab" data-t="fe" aria-selected="false">Features from a shapefile</button><button role="tab" data-t="ev" aria-selected="false">Evidence and method</button></nav>
+ <section id="tab-sc">
+  <p class="note" style="margin:0 0 10px">Each card starts from default inputs plus its change, and keeps your area, zones and stock estimate. Click a card to apply it, then adjust any input.</p>
+  <div class="scn" id="scn"></div>
+  <div class="grid2"><div class="card"><h3>Annual cost and benefit by scenario</h3><div class="chartbox t"><canvas id="chScn" aria-label="Cost and benefit by scenario"></canvas></div><p class="note" style="margin:6px 0 0">Click a bar group to apply that scenario.</p></div>
+   <div class="card"><h3>Your saved scenarios</h3><div class="frow"><input type="text" id="svn" placeholder="Name this combination" maxlength="40" style="flex:1;min-width:120px"><button class="btn sm pri" id="bSave">Save current</button></div><div class="tw" id="saved"></div></div></div>
+  <div class="card"><h3>Compliance routes side by side (selected stock estimate)</h3><div class="tw" id="cmp"></div></div>
+ </section>
+ <section id="tab-se" hidden>
+  <div class="grid2"><div class="card"><h3>Benefit to cost against carbon value</h3><div class="chartbox t"><canvas id="chBcr" aria-label="Benefit to cost against carbon value"></canvas></div><p class="note" style="margin:6px 0 0" id="nBcr"></p></div>
+   <div class="card"><h3>Annual cost against stumpage price</h3><div class="chartbox t"><canvas id="chPr" aria-label="Annual cost against stumpage price"></canvas></div><p class="note" style="margin:6px 0 0" id="nPr"></p></div></div>
+  <div class="card" style="margin-bottom:16px"><h3>What moves the answer</h3><div class="chartbox s"><canvas id="chTor" aria-label="Tornado chart of present value of net public benefit"></canvas></div><p class="note" style="margin:6px 0 0">Each input is moved alone between the two values shown, others held at current settings. Bars show the change in present value of net public benefit (benefit minus cost) over the horizon.</p></div>
+  <div class="grid2"><div class="card"><h3>Carbon presets</h3><div class="tw" id="st1"></div></div><div class="card"><h3>Stumpage multipliers</h3><div class="tw" id="st2"></div></div></div>
+  <p class="note" id="stn"></p>
+ </section>
+ <section id="tab-fe" hidden>
+  <div class="drop" id="drop">Drop a zipped shapefile, a GeoJSON file, or the .shp with its .dbf and .prj here, or use Upload shapefile above. Files are read in this browser and are not sent anywhere. The .prj is needed unless coordinates are longitude and latitude.</div>
+  <div id="fctl" hidden>
+   <div class="frow"><span id="fsum"></span></div>
+   <div class="frow"><label>Name field <select id="fname"></select></label><label>Color map by <select id="fmet"><option value="costha">Cost per limited hectare</option><option value="limpct">Limited share of forest</option><option value="cost">Annual cost</option></select></label>
+    <button class="btn sm" id="fall">Use all as one area</button><button class="btn sm" id="fcsv">Copy table as CSV</button><button class="btn sm" id="fclr">Remove features</button></div>
+   <div class="card"><div class="tw" style="max-height:520px" id="ftab"></div><p class="note" style="margin:8px 0 0" id="fnote"></p></div>
+  </div>
+ </section>
+ <section id="tab-ev" hidden>
+  <div class="card" style="margin-bottom:16px"><h3>Observed harvest behavior (FIA, 2015 to 2024 remeasurements)</h3><div class="tw" id="obs"></div></div>
+  <div class="card" style="margin-bottom:16px"><h3>Species mix by zone</h3><div class="tw"><table id="sptab"></table></div><p class="note" id="spnote" style="margin:8px 0 0"></p></div>
+  <div class="grid2"><div class="card"><h3>Sources</h3><div class="note prose" id="src"></div></div><div class="card"><h3>How the numbers are built</h3><div class="note prose" id="how"></div></div></div>
+ </section>
+</main></div>
+<script src="vendor/chart.umd.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/shp.min.js"></script>
+<script src="harvest_data.js"></script><script src="price_data.js"></script><script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cvar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const nu=x=>{const a=Math.abs(x);return a>=1e9?(x/1e9).toFixed(2)+'B':a>=1e7?(x/1e6).toFixed(1)+'M':a>=1e6?(x/1e6).toFixed(2)+'M':a>=1e5?(x/1e3).toFixed(0)+'k':a>=1e3?(x/1e3).toFixed(1)+'k':a>=100?x.toFixed(0):a>=10?x.toFixed(1):x.toFixed(2)};
+const mo=x=>(x<0?'−$':'$')+nu(Math.abs(x));
+const hx=x=>Math.round(x).toLocaleString('en-US');
+const pc=v=>v==null?'n/a':(v*100).toFixed(1)+'%';
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ZIDS=['z250','s75std','s75shade','gap12','pfo'];
+const ZNAME={z250:'250 ft zone',s75std:'75 ft zone, standard',s75shade:'75 ft zone, shade only',gap12:'GAP 1 and 2',pfo:'Forested wetland (exempt)'};
+const ZCOLS={light:{gap12:[209,71,138],pfo:[185,169,140],s75shade:[143,208,211],s75std:[46,154,160],z250:[15,92,99],forest:[203,216,195]},
+ dark:{gap12:[240,140,187],pfo:[150,138,112],s75shade:[28,115,130],s75std:[36,160,176],z250:[51,205,220],forest:[52,92,66]}};
+const ZDEF={forest:'Forest outside the zones',z250:'250 ft zone (widest buffer, darkest teal)',s75std:'75 ft zone, standard rule (mid teal)',s75shade:'75 ft zone, shade only (light teal)',gap12:'GAP status 1 and 2 land (pink)',pfo:'Forested wetland, exempt (tan)'};
+let theme=localStorage.getItem&&0||null; try{theme=localStorage.getItem('ch21theme')}catch(e){}
+theme=theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'); document.documentElement.dataset.theme=theme;
+const ZC=()=>ZCOLS[document.documentElement.dataset.theme];
+const rgb=a=>'rgb('+a.join(',')+')';
+const S={o:1,u:1,thr:1,spw:0,src:'fia',v:'land',tab:'sc',p:Object.assign({},DEFAULTS),on:{}}; DATA.classes.forEach(c=>S.on[c.id]=c.on);
+const DEF_ON=Object.assign({},S.on);
+let AOI=null,FEAT=null,saved=[];
+// ---------- controls ----------
+const SL1=[['scale','Baseline harvest rate (1 = observed 2015 to 2024)',0.25,2,0.05,'×'],['opt3Cap','Removal allowed by outcome plan (Option 3)',20,80,1,'%']];
+const SL2a=[['sawMult','Sawlog stumpage vs selected year',0.25,3,0.05,'×'],['pulpMult','Pulpwood stumpage vs selected year',0.25,3,0.05,'×'],['priceOverride','Override: one price for all volume (0 = use MFS)',0,100,1,' $ m⁻³']];
+const SL2b=[['scc','Carbon value',0,400,1,' $ Mg⁻¹ CO₂'],['netShare','Carbon counted after leakage, product storage and regrowth',0,100,5,'%'],['vRiparian','Riparian services (water, habitat, flood, recreation)',0,300,5,' $ ha⁻¹ yr⁻¹'],['vGap','Biodiversity on GAP areas',0,300,5,' $ ha⁻¹ yr⁻¹']];
+const SL2c=[['disc','Discount rate',0,10,0.5,'%'],['horizon','Horizon',10,100,5,' yr'],['defer','Foregone volume recovered by cutting a decade later',0,100,5,'%']];
+const SL3=[['tighten','Extra restriction (lower removal cap)',0,30,1,' points'],['payShare','Cost paid by public incentive',0,100,5,'%']];
+const ALL=[...SL1,...SL2a,...SL2b,...SL2c,...SL3];
+function mk(el,L){$(el).innerHTML=L.map(l=>`<div class="ctl" data-k="${l[0]}"><div class="ctl-h"><button class="rst" title="Click to reset to ${DEFAULTS[l[0]]}${l[5].trim()}">${l[1]}</button><span><input class="num" type="number" min="${l[2]}" max="${l[3]}" step="${l[4]}" aria-label="${l[1]}"><span class="u">${l[5].trim()}</span></span></div><input type="range" min="${l[2]}" max="${l[3]}" step="${l[4]}" aria-label="${l[1]}"></div>`).join('');}
+mk('sl1',SL1);mk('sl2a',SL2a);mk('sl2b',SL2b);mk('sl2c',SL2c);mk('sl3',SL3);
+document.querySelectorAll('.ctl').forEach(d=>{const k=d.dataset.k,r=d.querySelector('input[type=range]'),n=d.querySelector('.num');
+ r.oninput=()=>{S.p[k]=+r.value;if(k==='priceOverride'||k==='sawMult'||k==='pulpMult')sync();schedule()};
+ n.onchange=()=>{const l=ALL.find(x=>x[0]===k);S.p[k]=clamp(+n.value||0,l[2],l[3]);sync();schedule()};
+ d.querySelector('.rst').onclick=()=>{S.p[k]=DEFAULTS[k];sync();schedule()};});
+function sync(){ALL.forEach(l=>{const d=document.querySelector(`.ctl[data-k="${l[0]}"]`),r=d.querySelector('input[type=range]'),n=d.querySelector('.num');r.value=S.p[l[0]];if(document.activeElement!==n)n.value=S.p[l[0]];});
+ const pb=PB(S.p.sawMult,S.p.pulpMult,S.p.year),pe=priceOf(S.p);
+ $('pbasis').innerHTML='Effective stumpage <b>$'+pe.toFixed(2)+' m⁻³</b> '+(S.p.priceOverride>0?'(override)':'= sawlog $'+pb.saw.toFixed(2)+' + pulpwood $'+pb.pulp.toFixed(2)+' ('+(pb.sawShare*100).toFixed(0)+'% of cut volume in sawlog size)');
+ document.querySelectorAll('#yr button').forEach(b=>b.classList.toggle('on',+b.dataset.y===S.p.year));
+ document.querySelectorAll('#cpre button').forEach((x,i)=>x.classList.toggle('on',CPRE[i][1]===S.p.scc));
+ const h=CPRE.find(c=>c[1]===S.p.scc);$('cnote').textContent=h?h[2]:'Custom value. Market prices are what a landowner could earn if eligible; social cost values measure public damages avoided. Do not add them together.';
+ document.querySelectorAll('#base button').forEach(b=>b.classList.toggle('on',b.dataset.b===S.p.baseline));
+ document.querySelectorAll('#opt button').forEach(b=>b.classList.toggle('on',+b.dataset.o===S.o));
+ document.querySelectorAll('#srcSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));$('srcnote').innerHTML=srcNote();document.querySelectorAll('#thrSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.thr));$('thrnote').innerHTML=thrNote();document.querySelectorAll('#spwSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.w===S.spw));
+ document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.v));
+ DATA.classes.forEach(c=>{const e=$('z_'+c.id);if(e)e.checked=!!S.on[c.id]});}
+const CPRE=[['CA offset, no co-benefit',18,'California compliance offset credit (CCO 8), bid 17.75 and ask 18.10, July 2026, ClimeCo market digest. Nominal $. Private market price.'],['CA offset, with co-benefit',23,'California CCO 8 with direct environmental benefits, bid 22.75 and ask 23.25, July 2026, ClimeCo market digest. Nominal $.'],['CA allowance floor',28,'California cap-and-invest 2026 auction reserve price $27.94, ClimeCo December 2025 digest. Nominal $.'],['Federal interim 2021',51,'Interagency interim SC-CO2, $51 per metric ton for 2020 emissions at 3%, 2020 dollars. Superseded by the 2023 EPA estimates.'],['EPA 2023, 2.5%',130,'EPA 2023 SC-CO2, 2.5% discount rate, 2025 emissions, 2020 dollars (costofcarbon.org table of EPA values).'],['EPA 2023, 2%',210,'EPA 2023 central SC-CO2, 2% discount rate, 2025 emissions, 2020 dollars (costofcarbon.org table of EPA values).'],['EPA 2023, 1.5%',360,'EPA 2023 SC-CO2, 1.5% discount rate, 2025 emissions, 2020 dollars (costofcarbon.org table of EPA values).']];
+$('cpre').innerHTML=CPRE.map((c,i)=>`<button data-i="${i}" style="flex:1 1 44%">${c[0]}<small>$${c[1]} Mg⁻¹</small></button>`).join('');
+document.querySelectorAll('#cpre button').forEach(b=>b.onclick=()=>{S.p.scc=CPRE[+b.dataset.i][1];sync();schedule()});
+$('yr').innerHTML=[2021,2022,2023,2024].map(y=>`<button data-y="${y}">${y}<small>$${PB(1,1,y).total.toFixed(2)} m⁻³</small></button>`).join('');
+document.querySelectorAll('#yr button').forEach(b=>b.onclick=()=>{S.p.year=+b.dataset.y;S.p.priceOverride=0;sync();schedule()});
+document.querySelectorAll('#base button').forEach(b=>b.onclick=()=>{S.p.baseline=b.dataset.b;sync();schedule()});
+$('zones').innerHTML=DATA.classes.map(c=>`<div class="chk"><input type="checkbox" id="z_${c.id}" ${c.exempt?'disabled':''}><label for="z_${c.id}">${c.name} (<span id="zl_${c.id}">${hx(c.area)}</span> ha)${c.exempt?', exempt, not costed':''}</label></div>`).join('');
+DATA.classes.forEach(c=>{if(!c.exempt)$('z_'+c.id).onchange=e=>{S.on[c.id]=e.target.checked;schedule()}});
+document.querySelectorAll('#opt button').forEach(b=>b.onclick=()=>{S.o=+b.dataset.o;sync();schedule()});
+document.querySelectorAll('#thrSeg button').forEach(b=>b.onclick=()=>{S.thr=+b.dataset.t;sync();schedule();if(AOI)renderAOItab();});
+document.querySelectorAll('#srcSeg button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='ras'&&!(G&&G.V))return;S.src=b.dataset.s;sync();schedule();if(AOI)renderAOItab();});
+document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{S.v=b.dataset.v;sync();schedule()});
+// ---------- model helpers ----------
+function scaleClasses(A){return DATA.classes.map(c=>{const a=A[c.id]||0,f=c.area>0?a/c.area:0;return Object.assign({},c,{area:a,af:f,vol:c.vol.map(v=>v*f)});});}
+const PR_ME=7886.2e6/(269.78e6+346.99e6),CVR=0.184;let RECON=1,RASSTATE=null;
+function rasClasses(val,A){return DATA.classes.map(c=>{const a=A?A[c.id]:c.area,f=c.area>0?a/c.area:0,v=(val[c.id]||0)*RECON/PR_ME/1e6;return Object.assign({},c,{area:a,af:f,vol:[v*(1-1.96*CVR),v,v*(1+1.96*CVR)]});});}
+function thrNote(){if(!THR)return 'Stream classes use NHDPlus HR total drainage area: 300 acres, 25 mi2 (250 ft zone above 50 mi2 in LUPC jurisdiction).';const f=THRF();return S.thr===1?'1x is the mapped classification (300 acre, 25 mi2 and 50 mi2 LUPC thresholds). Choose another multiplier to rescale the three stream zones by the change in flowline length (a statewide, spatially uniform approximation).':'Both thresholds moved to '+S.thr+'x. Zone areas rescaled by flowline length: 250 ft zone x'+f.z250.toFixed(2)+', standard 75 ft x'+f.s75std.toFixed(2)+', shade 75 ft x'+f.s75shade.toFixed(2)+'. Spatially uniform approximation.';}
+let THR=null;/* SPW global lives in model.js */const THRF=()=>{if(!THR||S.thr===1)return null;const b=THR.base,kk=Object.keys(THR.joint).find(k=>+k===S.thr),j=kk?THR.joint[kk]:null;if(!j)return null;return{z250:j.r250/b.r250,s75std:j.s75std/b.s75std,s75shade:j.s75shade/b.s75shade};};
+function thrApply(cls){const f=THRF();if(!f)return cls;return cls.map(c=>{const k=f[c.id];if(!k)return c;return Object.assign({},c,{area:c.area*k,af:(c.af||1)*k,vol:c.vol.map(v=>v*k)});});}
+const CL0=()=>{if(S.src==='ras'&&G&&G.V)return rasClasses(AOI?AOI.val:RASSTATE,AOI?AOI.area:null);return AOI?scaleClasses(AOI.area):DATA.classes.map(c=>Object.assign({},c,{af:1}));};
+function srcNote(){return S.src==='ras'?'Volume = gridded standing value (CONUS v7, 2022, 2020 USD) &times; '+RECON.toFixed(3)+' (scales the mapped forest to the product\'s Maine total of $7.89B) &divide; $'+PR_ME.toFixed(2)+' m<sup>-3</sup> (the product\'s own Maine price). Interval: harvest sampling plus a shared model error, CV '+CVR+'. It is not an FIA sampling interval; TreeMap carries about 21% less volume than FIA.':'Volume = FIA live net cubic volume share by zone &times; the design-based statewide total (776 Mm&sup3;, SE 9.5), scaled to your area. Interval: plot-cluster bootstrap, 1,000 draws, stock and foregone share resampled together. Sampling error only.';}
+const R=(o,p,i,on,cls)=>run(o,p,i,on,cls||CL());
+const ALLON=(()=>{const x={};DATA.classes.forEach(c=>x[c.id]=!c.exempt);return x})();
+const dP=patch=>Object.assign({},DEFAULTS,patch);
+// ---------- charts ----------
+Chart.defaults.font.family='"Inter Variable",Inter,system-ui,sans-serif';Chart.defaults.font.size=12;
+const CH={};
+const valueLabels={id:'valueLabels',afterDatasetsDraw(ch,a,o){if(!o||!o.fmt)return;const c=ch.ctx;c.save();c.fillStyle=cvar('--ink');c.font='600 12px "Inter Variable",Inter,system-ui,sans-serif';c.textAlign='center';
+ ch.data.datasets.forEach((ds,di)=>{const meta=ch.getDatasetMeta(di);if(meta.hidden)return;meta.data.forEach((b,i)=>{const v=ds.data[i];if(v==null||!isFinite(v))return;const sc=ch.options.indexAxis==='y'?ch.scales.x:ch.scales.y,rg=Math.max(Math.abs(sc.max),Math.abs(sc.min));if(Math.abs(v)<0.03*rg)return;if(ch.options.indexAxis==='y'){c.textAlign=v<0?'right':'left';c.fillText(o.fmt(v),b.x+(v<0?-4:4),b.y+4);}else{c.textAlign='center';c.fillText(o.fmt(v),b.x,b.y-4);}});});c.restore();}};
+const vline={id:'vline',afterDatasetsDraw(ch,a,o){if(!o||o.x==null)return;const x=ch.scales.x.getPixelForValue(o.x);if(x<ch.chartArea.left||x>ch.chartArea.right)return;const c=ch.ctx;c.save();c.strokeStyle=cvar('--ink');c.lineWidth=1.5;c.setLineDash([5,4]);c.beginPath();c.moveTo(x,ch.chartArea.top);c.lineTo(x,ch.chartArea.bottom);c.stroke();c.setLineDash([]);c.fillStyle=cvar('--ink');c.font='600 12px "Inter Variable",Inter,system-ui,sans-serif';c.textAlign=x>ch.chartArea.right-90?'right':'left';c.fillText(o.label,x+(c.textAlign==='right'?-5:5),ch.chartArea.top+12);c.restore();}};
+function mkChart(id,cfg){if(CH[id])CH[id].destroy();const el=$(id);if(!el||!el.offsetParent)return null;CH[id]=new Chart(el,cfg);return CH[id];}
+const ax=(title,fmt,extra)=>Object.assign({title:{display:!!title,text:title,color:cvar('--mut')},ticks:{color:cvar('--mut'),callback:fmt},grid:{color:cvar('--line')},border:{color:cvar('--line2')}},extra||{});
+const base=(extra)=>Object.assign({responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:16}},plugins:{legend:{display:false}}},extra);
+// ---------- draw ----------
+let raf=0;function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()});}
+function kpi(t,v,s){return `<div class="kpi"><small>${t}</small><strong>${v}</strong><em>${s||''}</em></div>`}
+function setRep(){if(!REP)return;REP.src=(S.src==='ras'&&G&&G.V)?'ras':'fia';}
+function compute(){const cls=CL();setRep();const m=R(S.o,S.p,1,S.on,cls),ci=bootAll(S.o,S.p,S.on,cls),r=ci?[ci.lo,m,ci.hi]:[0,1,2].map(i=>R(S.o,S.p,i,S.on,cls));return {cls,r,m,ci,all:R(S.o,S.p,1,ALLON,cls)};}
+function draw(){
+ sync();
+ const {r,m,all,ci}=compute(),ps=S.p.payShare/100,ha=m.areaHa||1,landCost=m.cost*(1-ps),pubCost=m.cost*ps,bcr=m.cost>0?m.benefit/m.cost:null;
+ const be=m.breakEven===null?'n/a':'$'+m.breakEven.toFixed(0)+' Mg⁻¹ CO₂',gapN=ci&&ci.gap?' Upper limit adds the GAP rule of three bound.':'',rg=(k,f)=>f(r[0][k])+' to '+f(r[2][k]);
+ let k,ds,lab=all.rows.map(x=>({z250:'250 ft',s75std:'75 ft std',s75shade:'75 ft shade',gap12:'GAP 1 and 2'}[x.id]||x.name)),zc=all.rows.map(x=>S.on[x.id]?1:0.22);
+ const zcol=a=>all.rows.map(x=>{const c=ZC()[x.id];return 'rgba('+c.join(',')+','+(S.on[x.id]?1:0.22)+')'});
+ if(S.v==='land'){
+  k=kpi('Annual cost to landowners',mo(landCost),'95% interval '+rg('cost',x=>mo(x*(1-ps))))+kpi('Present value of cost',mo(landCost*m.A),'over '+S.p.horizon+' yr at '+S.p.disc+'%')+kpi('Cost per limited hectare','$'+(landCost/ha).toFixed(1)+' ha⁻¹ yr⁻¹',hx(ha)+' ha counted')+kpi('Volume left standing',nu(m.retained)+' m³ yr⁻¹','95% interval '+rg('retained',nu));
+  $('ct').textContent='Annual landowner cost by zone, $ per yr';ds=[{label:'Landowner cost',data:all.rows.map(x=>x.costYr*(1-ps)),backgroundColor:zcol()}];
+ } else if(S.v==='pub'){
+  const car=m.rows.reduce((a,x)=>a+x.carbonYr,0);
+  k=kpi('Annual public benefit',mo(m.benefit),'95% interval '+rg('benefit',mo))+kpi('Carbon retained value',mo(car),'net of leakage share')+kpi('Benefit to cost',bcr===null?'n/a':bcr.toFixed(2),'at carbon value $'+S.p.scc)+kpi('Break-even carbon value',be,'benefit equals cost');
+  $('ct').textContent='Annual public benefit by zone, $ per yr';ds=[{label:'Carbon',data:all.rows.map(x=>x.carbonYr),backgroundColor:cvar('--c-car')},{label:'Services',data:all.rows.map(x=>x.svcYr),backgroundColor:cvar('--c-svc')}];
+ } else {
+  k=kpi('Payment that makes landowners whole','$'+(m.cost/ha).toFixed(1)+' ha⁻¹ yr⁻¹','on '+hx(ha)+' ha')+kpi('Public outlay at current share',mo(pubCost),'per year')+kpi('Net public benefit',mo(m.benefit-pubCost),'benefit minus public outlay')+kpi('Break-even carbon value',be,'below it the rule costs more than it returns');
+  $('ct').textContent='Who bears the cost, by zone, $ per yr';ds=[{label:'Landowner',data:all.rows.map(x=>x.costYr*(1-ps)),backgroundColor:cvar('--c-cost')},{label:'Public incentive',data:all.rows.map(x=>x.costYr*ps),backgroundColor:cvar('--c-pub')},{label:'Public benefit',data:all.rows.map(x=>x.carbonYr+x.svcYr),backgroundColor:cvar('--c-car')}];
+ }
+ $('kpis').innerHTML=k;
+ const ids=all.rows.map(x=>x.id);
+ mkChart('chZone',{type:'bar',data:{labels:lab,datasets:ds},plugins:[valueLabels],options:base({plugins:{legend:{display:ds.length>1,labels:{color:cvar('--ink'),boxWidth:12}},valueLabels:{fmt:v=>mo(v)},tooltip:{callbacks:{label:c=>c.dataset.label+': '+mo(c.parsed.y)}}},scales:{x:ax('',null,{grid:{display:false},ticks:{color:cvar('--ink'),maxRotation:0,autoSkip:false}}),y:ax('$ per yr',v=>mo(v),{beginAtZero:true})},onClick:(e,els)=>{if(!els.length)return;const id=ids[els[0].index];S.on[id]=!S.on[id];schedule();},onHover:(e,els,ch)=>{ch.canvas.style.cursor=els.length?'pointer':'default'}})});
+ renderAOItab(); updateMapColors();
+ if(FEAT) featCalc();
+ renderTab();
+}
+function renderAOItab(){
+ const ex=G?G.meta.exact_ha:{},A=AOI?AOI.area:ex,lim=A.z250+A.s75std+A.s75shade+A.gap12||0;
+ if(!G){$('aoitab').innerHTML='';$('aoitag').innerHTML='<b>Whole state.</b> Draw, upload or pick an area to restrict every figure to it.';return;}
+ const rows=ZIDS.map(k=>`<tr><td>${ZNAME[k]}</td><td>${hx(A[k])}</td><td>${A.forest>0?(A[k]/A.forest*100).toFixed(1)+'%':'n/a'}</td><td>${(A[k]/ex[k]*100).toFixed(1)}%</td></tr>`).join('');
+ $('aoitab').innerHTML=`<thead><tr><th>Zone</th><th>Area, ha</th><th>Share of forest</th><th>Share of state zone</th></tr></thead><tbody>${rows}</tbody>`;
+ DATA.classes.forEach(c=>{const e=$('zl_'+c.id);if(e)e.textContent=hx(AOI?AOI.area[c.id]:c.area);});
+ const tag=AOI?`<b>${AOI.name}</b>: ${hx(AOI.aoiHa)} ha, ${hx(AOI.area.forest)} ha forest, ${hx(lim)} ha limited. Every figure is for this area.`:'<b>Whole state.</b> Draw, upload or pick an area to restrict every figure to it.';
+ $('aoitag').innerHTML=tag;
+ $('mapnote').textContent=(AOI&&lim<100)?'This area holds under 100 ha of limited zones; results are not meaningful at this size.':'Volume per hectare is the statewide FIA mean for each zone, scaled to the area counted; local stocking can differ.';
+}
+// ---------- scenarios ----------
+const SC=[{n:'Reference',s:'Rule as written, MFS 2024 stumpage, EPA 2% carbon',o:1,p:{}},
+ {n:'Market carbon',s:'California offset price, $18 per Mg CO₂',o:1,p:{scc:18}},
+ {n:'High price year',s:'MFS 2022 stumpage with the federal interim carbon value, $51',o:1,p:{year:2022,scc:51}},
+ {n:'Pre-rule baseline',s:'Zones harvested like forest outside zones',o:1,p:{baseline:'free'}},
+ {n:'Tighter rule',s:'Removal cap 10 points lower than Option 1',o:1,p:{tighten:10}},
+ {n:'Basal area route',s:'Option 2, 13.8 m² ha⁻¹ retention floor',o:2,p:{}},
+ {n:'Outcome plan at 60%',s:'Option 3 with a 60% removal cap',o:3,p:{opt3Cap:60}},
+ {n:'Deferral recovery',s:'Half of the foregone volume is cut a decade later',o:1,p:{defer:50}}];
+const same=(a,b)=>Object.keys(DEFAULTS).every(k=>typeof a[k]==='number'?Math.abs(a[k]-b[k])<1e-9:a[k]===b[k]);
+const applyS=s=>{S.o=s.o;S.p=dP(s.p);sync();schedule();};
+function scenRows(){return SC.map(s=>({n:s.n,s:s.s,o:s.o,p:s.p,c:false})).concat(saved.map(s=>({n:s.n,s:'Saved by you',o:s.o,p:s.p,c:true})));}
+function renderScenarios(){
+ const rows=scenRows(),cls=CL(),calc=rows.map(s=>{const p=dP(s.p),m=run(s.o,p,S.u,S.on,cls);return {m,on:S.o===s.o&&same(S.p,p)};});
+ $('scn').innerHTML=rows.slice(0,SC.length).map((s,i)=>{const m=calc[i].m;return `<article class="sc ${calc[i].on?'on':''}" data-i="${i}" tabindex="0" role="button" aria-label="Apply ${s.n}"><h4>${s.n}</h4><p>${s.s}</p><dl><dt>Annual cost</dt><dd>${mo(m.cost)}</dd><dt>Annual benefit</dt><dd>${mo(m.benefit)}</dd><dt>Benefit to cost</dt><dd>${m.cost>0?(m.benefit/m.cost).toFixed(2):'n/a'}</dd><dt>Cost per limited ha</dt><dd>$${m.areaHa>0?(m.cost/m.areaHa).toFixed(1):'0'}</dd></dl></article>`}).join('');
+ document.querySelectorAll('.sc').forEach(a=>{const f=()=>applyS(rows[+a.dataset.i]);a.onclick=f;a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}}});
+ const own=rows.slice(SC.length);
+ $('saved').innerHTML=own.length?`<table><thead><tr><th>Name</th><th>Route</th><th>Annual cost</th><th>Annual benefit</th><th>Benefit to cost</th><th></th></tr></thead><tbody>${own.map((s,j)=>{const m=calc[SC.length+j].m;return `<tr><td>${s.n}</td><td>${s.o}</td><td>${mo(m.cost)}</td><td>${mo(m.benefit)}</td><td>${m.cost>0?(m.benefit/m.cost).toFixed(2):'n/a'}</td><td><button class="btn sm" data-a="${j}">Apply</button> <button class="btn sm" data-d="${j}">Delete</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Nothing saved yet. Set inputs, name them, and save to compare against the presets.</p>';
+ document.querySelectorAll('#saved [data-a]').forEach(b=>b.onclick=()=>applyS(saved[+b.dataset.a]));
+ document.querySelectorAll('#saved [data-d]').forEach(b=>b.onclick=()=>{saved.splice(+b.dataset.d,1);renderScenarios()});
+ mkChart('chScn',{type:'bar',data:{labels:rows.map(s=>s.n),datasets:[{label:'Annual cost',data:calc.map(c=>c.m.cost),backgroundColor:cvar('--c-cost')},{label:'Annual benefit',data:calc.map(c=>c.m.benefit),backgroundColor:cvar('--c-car')}]},options:base({plugins:{legend:{display:true,labels:{color:cvar('--ink'),boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+mo(c.parsed.y)}}},scales:{x:ax('',null,{grid:{display:false},ticks:{color:cvar('--ink'),maxRotation:50,minRotation:50,font:{size:12}}}),y:ax('$ per yr',v=>mo(v),{beginAtZero:true})},onClick:(e,els)=>{if(els.length)applyS(rows[els[0].index])},onHover:(e,els,ch)=>{ch.canvas.style.cursor=els.length?'pointer':'default'}})});
+ const cr=[1,2,3].map(o=>{const a=R(o,S.p,1,S.on),lo=R(o,S.p,0,S.on),hi=R(o,S.p,2,S.on);return `<tr><td>Option ${o}</td><td>${capLabel(o,S.p)}</td><td>${mo(a.cost)} (${mo(lo.cost)} to ${mo(hi.cost)})</td><td>${mo(a.pvCost)}</td><td>${nu(a.retained)}</td><td>${mo(a.benefit)}</td></tr>`}).join('');
+ $('cmp').innerHTML=`<table><thead><tr><th>Route</th><th>Removal cap</th><th>Annual cost, $ (low to high)</th><th>PV of cost, $</th><th>Volume kept, m³ yr⁻¹</th><th>Annual benefit, $</th></tr></thead><tbody>${cr}</tbody></table><p class="note" style="margin:8px 0 0">Cap is the share of standing basal area removable in a decade. The Option 2 cap is the larger of 40% and 1 − 13.8 / pre-harvest basal area, applied subplot by subplot.</p>`;
+}
+$('bSave').onclick=()=>{if(saved.length>=8)return;const n=($('svn').value||'').trim()||'Saved '+(saved.length+1);saved.push({n,o:S.o,p:Object.assign({},S.p)});$('svn').value='';renderScenarios();};
+// ---------- sensitivity ----------
+function renderSens(){
+ const cls=CL(),cur=R(S.o,S.p,S.u,S.on,cls);
+ const xs=[];for(let x=0;x<=400;x+=10)xs.push(x);
+ const bcr=xs.map(x=>{const q=run(S.o,Object.assign({},S.p,{scc:x}),S.u,S.on,cls);return {x,y:q.cost>0?q.benefit/q.cost:0}});
+ mkChart('chBcr',{type:'line',data:{datasets:[{label:'Benefit to cost',data:bcr,borderColor:cvar('--c-car'),borderWidth:2.5,pointRadius:0,tension:0},{label:'Carbon presets',data:CPRE.map(c=>{const q=run(S.o,Object.assign({},S.p,{scc:c[1]}),S.u,S.on,cls);return {x:c[1],y:q.cost>0?q.benefit/q.cost:0,n:c[0]}}),showLine:false,pointRadius:5,pointBackgroundColor:cvar('--ink'),borderColor:cvar('--surf')}]},plugins:[vline],
+  options:base({plugins:{legend:{display:false},vline:{x:S.p.scc,label:'$'+S.p.scc},tooltip:{callbacks:{title:i=>'Carbon value $'+i[0].parsed.x+' Mg⁻¹ CO₂',label:c=>(c.raw.n?c.raw.n+': ':'Benefit to cost ')+c.parsed.y.toFixed(2)}}},scales:{x:ax('Carbon value, $ Mg⁻¹ CO₂',v=>'$'+v,{type:'linear',min:0,max:400}),y:ax('Benefit to cost, ratio',v=>v,{beginAtZero:true})},onClick:(e,els,ch)=>{const v=ch.scales.x.getValueForPixel(e.x);if(v==null)return;S.p.scc=clamp(Math.round(v),0,400);schedule();},onHover:(e,els,ch)=>{ch.canvas.style.cursor='crosshair'}})});
+ $('nBcr').textContent='Click the curve to set the carbon value. Break-even is where the ratio crosses 1'+(cur.breakEven!=null?': $'+cur.breakEven.toFixed(1)+' Mg⁻¹ CO₂ for the current inputs.':'.');
+ const px=[];for(let x=5;x<=60;x+=2.5)px.push(x);
+ const line=i=>px.map(x=>({x,y:run(S.o,Object.assign({},S.p,{priceOverride:x}),i,S.on,cls).cost}));
+ mkChart('chPr',{type:'line',data:{datasets:[{label:'Mid',data:line(S.u),borderColor:cvar('--c-cost'),borderWidth:2.5,pointRadius:0},{label:'Lower limits',data:line(0),borderColor:cvar('--c-cost'),borderWidth:1,borderDash:[4,4],pointRadius:0},{label:'Upper limits',data:line(2),borderColor:cvar('--c-cost'),borderWidth:1,borderDash:[4,4],pointRadius:0},{label:'MFS statewide blend',data:[2021,2022,2023,2024].map(y=>{const pr=PB(S.p.sawMult,S.p.pulpMult,y).total;return {x:pr,y:run(S.o,Object.assign({},S.p,{priceOverride:pr}),S.u,S.on,cls).cost,n:'MFS '+y}}),showLine:false,pointRadius:5,pointBackgroundColor:cvar('--ink'),borderColor:cvar('--surf')}]},plugins:[vline],
+  options:base({plugins:{legend:{display:false},vline:{x:priceOf(S.p),label:'$'+priceOf(S.p).toFixed(2)},tooltip:{callbacks:{title:i=>'Stumpage $'+i[0].parsed.x.toFixed(2)+' m⁻³',label:c=>(c.raw.n||c.dataset.label)+': '+mo(c.parsed.y)}}},scales:{x:ax('Stumpage price, $ m⁻³',v=>'$'+v,{type:'linear',min:5,max:60}),y:ax('Annual cost, $ per yr',v=>mo(v),{beginAtZero:true})},onClick:(e,els,ch)=>{const v=ch.scales.x.getValueForPixel(e.x);if(v==null)return;S.p.priceOverride=clamp(Math.round(v*2)/2,1,100);schedule();},onHover:(e,els,ch)=>{ch.canvas.style.cursor='crosshair'}})});
+ $('nPr').textContent='Click the curve to set one price for all volume. Solid line is the selected stock estimate, dashed lines are low and high. Dots are MFS statewide blends for 2021 to 2024 (2021 to 2023 read from report text, verify).';
+ // tornado on PV net public benefit
+ const net=(patch)=>{const q=run(S.o,Object.assign({},S.p,patch),S.u,S.on,cls);return q.pvBenefit-q.pvCost};
+ const b0=net({}),T=[['Carbon value','$18','$360',{scc:18},{scc:360}],['Stumpage price','×0.5','×2',{sawMult:.5,pulpMult:.5,priceOverride:0},{sawMult:2,pulpMult:2,priceOverride:0}],['Carbon counted','25%','100%',{netShare:25},{netShare:100}],['Discount rate','2%','7%',{disc:2},{disc:7}],['Horizon','25 yr','100 yr',{horizon:25},{horizon:100}],['Baseline harvest rate','×0.5','×1.5',{scale:.5},{scale:1.5}],['Deferral recovery','0%','50%',{defer:0},{defer:50}],['Basal area route','Option 1','Option 2',null,null]];
+ const rowsT=T.map(t=>{let lo,hi;if(t[3]===null){lo=b0;const o=S.o;const q=run(2,S.p,S.u,S.on,cls);hi=q.pvBenefit-q.pvCost;}else{lo=net(t[3]);hi=net(t[4]);}return {n:t[0]+', '+t[1]+' to '+t[2],lo:lo-b0,hi:hi-b0,w:Math.abs(hi-lo)};}).sort((a,b)=>b.w-a.w);
+ mkChart('chTor',{type:'bar',data:{labels:rowsT.map(r=>r.n),datasets:[{label:'First value',data:rowsT.map(r=>r.lo),backgroundColor:cvar('--c-cost'),grouped:false,barPercentage:.7},{label:'Second value',data:rowsT.map(r=>r.hi),backgroundColor:cvar('--c-car'),grouped:false,barPercentage:.7}]},plugins:[valueLabels],
+  options:base({indexAxis:'y',layout:{padding:{right:60,left:4}},plugins:{legend:{display:true,labels:{color:cvar('--ink'),boxWidth:12}},valueLabels:{fmt:v=>(v<0?'−':'+')+nu(Math.abs(v))},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.x<0?'−':'+')+mo(Math.abs(c.parsed.x))}}},scales:{x:ax('Change in present value of net public benefit, $ (current = '+mo(b0)+')',v=>mo(v),{grace:'18%',ticks:{color:cvar('--mut'),maxRotation:0,maxTicksLimit:7,callback:v=>mo(v)}}),y:ax('',null,{grid:{display:false},ticks:{color:cvar('--ink')}})}})});
+ const cr=CPRE.map(c=>{const q=run(S.o,Object.assign({},S.p,{scc:c[1]}),S.u,S.on,cls);return `<tr><td>${c[0]}</td><td>$${c[1]}</td><td>${mo(q.benefit)}</td><td>${q.cost>0?(q.benefit/q.cost).toFixed(2):'n/a'}</td></tr>`}).join('');
+ $('st1').innerHTML='<table><thead><tr><th>Carbon value</th><th>$ Mg⁻¹ CO₂</th><th>Annual benefit, $</th><th>Benefit to cost</th></tr></thead><tbody>'+cr+'</tbody></table>';
+ const pr=[0.5,1,1.5,2].map(k=>{const q=run(S.o,Object.assign({},S.p,{sawMult:k,pulpMult:k,priceOverride:0}),S.u,S.on,cls);return `<tr><td>${k}× selected year</td><td>$${q.price.toFixed(2)}</td><td>${mo(q.cost)}</td><td>${q.breakEven===null?'n/a':'$'+q.breakEven.toFixed(0)}</td></tr>`}).join('');
+ $('st2').innerHTML='<table><thead><tr><th>Stumpage</th><th>$ m⁻³</th><th>Annual cost, $</th><th>Break-even carbon, $ Mg⁻¹</th></tr></thead><tbody>'+pr+'</tbody></table>';
+ $('stn').textContent='Both tables use the selected route, stock estimate, zones and all other inputs. With one carbon value per m³ retained, the benefit to cost ratio is the same for every route, because carbon and stumpage both scale with foregone volume; routes differ in scale, not in ratio, unless service values are added.';
+}
+// ---------- evidence ----------
+function renderEv(){
+ const HZ=[['z250','250 ft zone'],['s75std','75 ft standard'],['s75shade','75 ft shade only'],['gap12','GAP 1 and 2'],['free','Forest outside zones']];
+ $('obs').innerHTML='<table><thead><tr><th>Zone</th><th>Subplots (plots)</th><th>Harvested per decade</th><th>Removal where harvested</th><th>Basal area removed per decade</th></tr></thead><tbody>'+HZ.map(z=>{const h=HV[z[0]];return `<tr><td>${z[1]}</td><td>${h.n_subplots} (${h.n_plots})</td><td>${pc(h.h10[0])} (${pc(h.h10[1])} to ${pc(h.h10[2])})</td><td>${pc(h.int[0])}</td><td>${pc(h.remba[0])} (${pc(h.remba[1])} to ${pc(h.remba[2])})</td></tr>`}).join('')+'</tbody></table><p class="note" style="margin:8px 0 0">Share of subplots with any cutting, scaled to 10 years; 95% intervals from plot-cluster bootstrap. Observed behavior already reflects some earlier local shoreland limits.</p>';
+ $('how').innerHTML=`<p>Foregone volume per decade = stock × the share of standing basal area that observed harvests would have removed above the cap. That share comes from US Forest Service FIA subplots remeasured over 2015 to 2024 (${HV.n_plots.toLocaleString()} plots, ${HV.n_subplots.toLocaleString()} subplots, EVALID 232401): removal fraction = basal area of cut trees (5 in. and larger) ÷ live basal area at the earlier measurement, scaled by 10 ÷ remeasurement period, counted only above the cap (Option 2 uses each subplot's own cap). The basal area share is applied to volume.</p><p>Landowner cost = foregone volume ÷ 10 × stumpage × (1 − recovery share × (1 + r)⁻¹⁰), where recovery is the share of foregone volume cut a decade later. At zero recovery the cost is an upper bound, because a cap defers harvest as well as forgoing it. Stumpage is the FIA mix of species and sawlog or pulpwood size among cut trees, priced at MFS statewide averages for the selected year. Volume left standing is valued at the carbon value × 1.38 Mg CO₂ m⁻³ × the counted share; services use the per hectare inputs, which default to zero. The break-even carbon value is cost minus service value, divided by the CO₂ counted. Carbon benefits and costs are discounted at the same rate over the horizon; match the discount rate to the carbon value you pick (EPA values already embed their own discount rate).</p><p>GAP 1 and 2 land shows no cutting in the FIA sample (561 subplots, 149 plots), so mid cost is zero there, and the High estimate uses a rule of three upper limit of 3 ÷ 149 plots times the outside-zone foregone share per unit harvested. Thin samples: 75 ft standard (99 subplots, 31 plots) and shade only (77, 20). Area of interest: shares of each zone come from a 0.002° grid of the 10 m raster, calibrated to the exact zone areas; volume per hectare is the statewide FIA mean, so a small area can differ from its local stocking. Not modeled: ownership classes, veneer premiums, operability and windthrow, great pond origin, town ordinances, price change over time, growth lost on deferred stands.</p>`;
+$('how').innerHTML+=`<p><b>Species-weighted zone prices.</b> The default stumpage uses the statewide FIA cut mix by species group. The By species option reweights that mix in each zone by the zone's species biomass share relative to the forest as a whole, for the eight groups the species maps cover, and recomputes price and CO<sub>2</sub> per m&sup3; with the same 2024 MFS prices. Zone price indices run from 0.87 (75 ft shade zone) to 1.02 (75 ft standard zone) and carbon indices from 0.96 to 0.99, so the effect is small next to the stock and threshold uncertainty. Biomass share stands in for volume share, and groups the maps do not cover (red maple, aspen, white birch, ash, red pine, other hardwood) keep the statewide mix.</p>`;
+$('how').innerHTML+=`<p><b>Stream zone sensitivity.</b> The 250 ft, 75 ft standard and 75 ft shade zones depend on NHDPlus HR total drainage area (300 acre floor, 25 mi&sup2; and 50 mi&sup2; in LUPC jurisdiction). Moving both thresholds from 1x to 0.5x lengthens 250 ft river by 39% (10,876 to 15,133 km) and standard 75 ft stream by 15%; 2x shortens them by 30% and 20%. Independent lognormal error in drainage area (sigma 0.1 to 0.5, 200 draws) moves class lengths by under 3% at sigma 0.3, so the classification is much more sensitive to where the legal threshold sits than to noise in the catchment attribute. The page control rescales the three stream zones by the change in flowline length, which treats the change as spatially uniform; the exact buffer areas were not recomputed. Totals are flowline km, and buffer width converts them to area.</p>`;
+$('how').innerHTML+=`<p><b>Intervals.</b> Headline ranges are 95% intervals (2.5th and 97.5th percentiles) from a plot-cluster bootstrap with 1,000 draws (seed 20261214) over 2,962 FIA plots. Each draw resamples plots once and recomputes the zone volume shares and the foregone shares together, draws the statewide total from its design-based standard error, and then runs the full cost model, so every KPI interval comes from the same draws. They cover FIA sampling error only. Stumpage price, carbon value, leakage share, discount rate, recovery share and service values are scenario inputs and carry no interval. Where no cutting was observed (GAP 1 and 2) the bootstrap collapses to zero; the upper limit then adds a rule of three bound, so it is a bound and not a percentile. The Sensitivity tab shows the effect of the inputs without intervals.</p><p><b>Standing stock source.</b> FIA zone means use the zone's share of live net cubic volume from located plots times the design-based statewide total (776.4 Mm&sup3;), scaled to your area. The value raster option uses the CONUS standing value v7.0.0 (Zenodo 10.5281/zenodo.23110262; USD per acre, 2020 USD, 240 m, TreeMap 2022) gridded to the 0.002 degree map cells. Its volume is the zone's share of Maine's gridded value times the product's Maine volume (616.8 Mm&sup3;, equal to $7,886.2M divided by $12.79 m<sup>-3</sup>), which is how volume was taken from the raster in the original overlay. Its interval adds one shared model error (the product's state level CV of 0.184) to the harvest sampling error. The raster is a floor: it carries about 79% of FIA volume.</p>`;
+ $('src').innerHTML='<p>Stumpage: Maine Forest Service, <a href="https://digitalmaine.com/for_docs/331">2024 Stumpage Price Report</a> (published 23 December 2025), statewide volume weighted averages by species and product; the report notes prices likely changed since 2024 and does not name its log rule. Earlier years (2021 to 2023) were read from the text layer of the MFS reports and should be verified; 2020 is omitted because the white pine sawlog price is missing from its text layer. Sawlog volume to MBF, product mix, and CO₂ per m³ (1.38 Mg, aboveground, cut mix): US Forest Service FIA, EVALID 232401, trees cut in 2015 to 2024 remeasurements. Pulpwood tons per m³ use MFS tons per cord and its rough rule of 1 MBF = 2 cords.</p><p>Carbon: EPA 2023 values from the <a href="https://costofcarbon.org/epa-values-for-the-social-cost-of-greenhouse-gases">published EPA table</a>; the federal interim value is $51 for 2020 emissions at 3%; California offset prices from the ClimeCo <a href="https://www.climeco.com/newsroom/offset-pricing-monthly-market-digest-july-2026/">July 2026 digest</a> and allowance floor from its <a href="https://www.climeco.com/newsroom/offset-pricing-monthly-market-digest-december-2025/">December 2025 digest</a>.</p><p>Unsourced scenario inputs: discount rate, leakage and permanence share, deferral recovery, riparian and biodiversity service values. Colors follow the CRSF fallback palette, unconfirmed.</p>';
+}
+// ---------- tabs ----------
+function renderTab(){const t=S.tab;if(t==='sc')renderScenarios();else if(t==='se')renderSens();else if(t==='fe')renderFeatTab();else if(t==='ev')renderEv();}
+function setTab(t){S.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['sc','se','fe','ev'].forEach(x=>$('tab-'+x).hidden=x!==t);renderTab();}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));$('bEv').onclick=()=>{setTab('ev');$('tabs').scrollIntoView({behavior:'smooth'})};
+// ---------- header buttons ----------
+$('bReset').onclick=()=>{S.p=Object.assign({},DEFAULTS);S.o=1;S.u=1;Object.assign(S.on,DEF_ON);schedule();};
+$('bTheme').onclick=()=>{theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('ch21theme',theme)}catch(e){}if(G){renderOverlay();buildLegend();}Object.values(CH).forEach(c=>c&&c.destroy());for(const k in CH)delete CH[k];if(featGroup)colorFeatures();draw();};
+function copyText(t,btn,msg){const done=()=>{const o=btn.textContent;btn.textContent=msg||'Copied';setTimeout(()=>btn.textContent=o,1400)};
+ try{navigator.clipboard.writeText(t).then(done,()=>fb())}catch(e){fb()}
+ function fb(){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove();}}
+$('bCopy').onclick=()=>{const {r,m}=compute(),ps=S.p.payShare/100;const t=[`Chapter 21 scenario: Option ${S.o}, ${S.src==='ras'?'standing value raster':'FIA zone means'} stock, 95% intervals`,`Area: ${AOI?AOI.name+', '+hx(AOI.aoiHa)+' ha':'whole state'}; zones counted: ${DATA.classes.filter(c=>S.on[c.id]&&!c.exempt).map(c=>c.name).join(', ')||'none'}`,`Stumpage $${priceOf(S.p).toFixed(2)} m-3 (MFS ${S.p.year}${S.p.priceOverride>0?', overridden':''}); carbon $${S.p.scc} Mg-1 CO2, ${S.p.netShare}% counted; discount ${S.p.disc}%, horizon ${S.p.horizon} yr; baseline ${S.p.baseline}`,`Annual cost ${mo(m.cost)} (95% interval ${mo(r[0].cost)} to ${mo(r[2].cost)}); landowner share ${mo(m.cost*(1-ps))}`,`Annual benefit ${mo(m.benefit)}; benefit to cost ${m.cost>0?(m.benefit/m.cost).toFixed(2):'n/a'}; break-even carbon ${m.breakEven===null?'n/a':'$'+m.breakEven.toFixed(0)+' Mg-1 CO2'}`,`Volume left standing ${nu(m.retained)} m3 yr-1`].join('\n');copyText(t,$('bCopy'));};
+// ---------- map and area of interest ----------
+let G=null,cal={},cellHa=null,mp=null,ovLayer=null,aoiLayer=null,tmpLayer=null,vtx=[],mode='state',pts=[],rectStart=null,lastCircle=null,featGroup=null,hoverTip=null;
+const layerOn={forest:true,gap12:true,pfo:true,s75shade:true,s75std:true,z250:true};
+const CHN={z250:['A',0],s75std:['A',1],s75shade:['A',2],gap12:['B',0],pfo:['B',1],forest:['B',2]};
+const frac=(k,i)=>G[CHN[k][0]][i+CHN[k][1]]/255;
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);res(x.getImageData(0,0,im.width,im.height).data)};im.onerror=()=>rej(new Error('image '+src));im.src=src;});}
+async function initGrid(){
+ const meta=await (await fetch('aoi_meta.json')).json();
+ const [A,B]=await Promise.all([loadImg('aoi_a_z250_s75std_s75shade.png'),loadImg('aoi_b_gap_pfo_forest.png')]);
+ G={meta,A,B,NC:meta.ncol,NR:meta.nrow};cellHa=new Float64Array(G.NR);
+ try{const V=await loadImg('data/aoi_c_value_cv.png');G.V=V;G.vd=new Float32Array(G.NR*G.NC);for(let q=0;q<G.NR*G.NC;q++){const o=q*4;G.vd[q]=((V[o]<<8)|V[o+1])*0.5;}}catch(e){G.V=null;}
+ for(let r=0;r<G.NR;r++){const lat=meta.lat1-(r+.5)*meta.step;cellHa[r]=(meta.step*111320*Math.cos(lat*Math.PI/180))*(meta.step*110574)/1e4;}
+ const sums={z250:0,s75std:0,s75shade:0,gap12:0,pfo:0,forest:0};
+ for(let r=0;r<G.NR;r++){for(let c=0;c<G.NC;c++){const i=(r*G.NC+c)*4;for(const k in sums)sums[k]+=frac(k,i)*cellHa[r];}}
+ for(const k in sums)cal[k]=meta.exact_ha[k]/sums[k];
+ if(G.V){const val={z250:0,s75std:0,s75shade:0,gap12:0,pfo:0,forest:0};for(let r=0;r<G.NR;r++){for(let c=0;c<G.NC;c++){const i=(r*G.NC+c)*4,vd=G.vd[r*G.NC+c];if(!vd)continue;for(const k in val)val[k]+=frac(k,i)*cellHa[r]*cal[k]*vd;}}
+  RASSTATE=val;RECON=7886.2e6/val.forest;}else{$('srcR').disabled=true;}
+}
+function renderOverlay(){
+ const W=G.NC,H=G.NR,m=G.meta,Z=ZC();let cv=renderOverlay.cv;if(!cv){cv=renderOverlay.cv=document.createElement('canvas');cv.width=W;cv.height=H;}
+ const ctx=cv.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
+ const my=p=>Math.log(Math.tan(Math.PI/4+p*Math.PI/360)),lat0=m.lat1-H*m.step,yT=my(m.lat1),yB=my(lat0),order=['z250','s75std','s75shade','gap12','pfo'];
+ for(let j=0;j<H;j++){const yy=yT-(j+.5)/H*(yT-yB),ph=(2*Math.atan(Math.exp(yy))-Math.PI/2)*180/Math.PI;let sr=Math.floor((m.lat1-ph)/m.step);sr=Math.max(0,Math.min(H-1,sr));
+  for(let c=0;c<W;c++){const i=(sr*W+c)*4,o=(j*W+c)*4;let R_=0,G_=0,B_=0,A_=0;const f=layerOn.forest?frac('forest',i):0;if(f>0.05){const fc=Z.forest;R_=fc[0];G_=fc[1];B_=fc[2];A_=Math.min(255,f*235);}
+   for(const k of order){if(!layerOn[k])continue;const q=frac(k,i);if(q>=0.03){const col=Z[k];R_=col[0];G_=col[1];B_=col[2];A_=Math.min(255,130+q*650);break;}}
+   d[o]=R_;d[o+1]=G_;d[o+2]=B_;d[o+3]=A_;}}
+ ctx.putImageData(img,0,0);const b=[[lat0,m.lon0],[m.lat1,m.lon0+W*m.step]],url=cv.toDataURL('image/png');
+ if(ovLayer)ovLayer.setUrl(url);else ovLayer=L.imageOverlay(url,b,{opacity:1,interactive:false}).addTo(mp);
+}
+function buildLegend(){const Z=ZC();$('lg').innerHTML=[['forest','Forest']].concat(ZIDS.slice().reverse().map(k=>[k,ZNAME[k]])).map(x=>`<label><input type="checkbox" data-l="${x[0]}" ${layerOn[x[0]]?'checked':''}><i style="background:${rgb(Z[x[0]])}"></i><span title="${ZDEF[x[0]]}">${x[1]}</span></label>`).join('');
+ document.querySelectorAll('#lg input').forEach(i=>i.onchange=()=>{layerOn[i.dataset.l]=i.checked;if(G)renderOverlay();});}
+function initMap(){
+ mp=L.map('map',{zoomSnap:0.25,minZoom:6,maxZoom:15,doubleClickZoom:false,attributionControl:false,preferCanvas:true});mp.fitBounds([[43.0,-71.15],[47.5,-66.9]]);
+ L.control.scale({imperial:false,position:'bottomleft'}).addTo(mp);
+ for(let lo=-71;lo<=-67;lo++){L.polyline([[42.9,lo],[47.6,lo]],{color:cvar('--line2'),weight:.8,dashArray:'3 5',interactive:false}).addTo(mp);L.marker([47.45,lo],{icon:L.divIcon({className:'grat',html:Math.abs(lo)+'°W',iconSize:[40,12]}),interactive:false}).addTo(mp);}
+ for(let la=43;la<=47;la++){L.polyline([[la,-71.2],[la,-66.8]],{color:cvar('--line2'),weight:.8,dashArray:'3 5',interactive:false}).addTo(mp);L.marker([la,-71.1],{icon:L.divIcon({className:'grat',html:la+'°N',iconSize:[40,12]}),interactive:false}).addTo(mp);}
+ [['Portland',43.66,-70.26],['Augusta',44.31,-69.78],['Bangor',44.80,-68.77],['Millinocket',45.66,-68.71],['Greenville',45.46,-69.59],['Rangeley',44.96,-70.64],['Presque Isle',46.68,-68.02],['Fort Kent',47.26,-68.59],['Houlton',46.13,-67.84],['Calais',45.19,-67.28],['Bar Harbor',44.39,-68.20]].forEach(t=>{L.circleMarker([t[1],t[2]],{radius:3,color:cvar('--ink'),weight:1,fillColor:cvar('--surf'),fillOpacity:1,interactive:false}).addTo(mp);L.marker([t[1],t[2]],{icon:L.divIcon({className:'twn',html:'&nbsp;&nbsp;'+t[0],iconSize:[90,14],iconAnchor:[0,7]}),interactive:false}).addTo(mp);});
+ mp.on('click',e=>{
+  if(mode==='poly'){const p=[e.latlng.lng,e.latlng.lat];if(pts.length>=3){const a=mp.latLngToContainerPoint([pts[0][1],pts[0][0]]),b=mp.latLngToContainerPoint(e.latlng);if(a.distanceTo(b)<10){finishPoly();return;}}const l=pts[pts.length-1];if(!l||Math.abs(l[0]-p[0])+Math.abs(l[1]-p[1])>1e-6)pts.push(p);drawTmp();}
+  else if(mode==='rect'){if(!rectStart)rectStart=e.latlng;else{const a=rectStart,b=e.latlng;rectStart=null;rectAOI(Math.min(a.lng,b.lng),Math.min(a.lat,b.lat),Math.max(a.lng,b.lng),Math.max(a.lat,b.lat));}}
+  else if(mode==='circle'){lastCircle={lat:e.latlng.lat,lon:e.latlng.lng};circleAOI();}});
+ mp.on('mousemove',e=>{
+  if(mode==='rect'&&rectStart){clearTmp();tmpLayer=L.rectangle([rectStart,e.latlng],{color:cvar('--ink-aoi'),weight:2,fill:false,interactive:false}).addTo(mp);}
+  else if(mode==='poly'&&pts.length)drawTmp([e.latlng.lng,e.latlng.lat]);
+  else if(mode==='circle'){const rk=+$('rad').value||10;clearTmp();tmpLayer=L.circle(e.latlng,{radius:rk*1000,color:cvar('--ink-aoi'),weight:1.5,dashArray:'4 4',fill:false,interactive:false}).addTo(mp);}
+  readout(e.latlng);});
+ mp.on('mouseout',()=>{if(mode==='circle')clearTmp();});
+ mp.on('dblclick',()=>{if(mode==='poly')finishPoly();});
+}
+function readout(ll){if(!G){return;}const m=G.meta,c=Math.floor((ll.lng-m.lon0)/m.step),r=Math.floor((m.lat1-ll.lat)/m.step);
+ if(c<0||r<0||c>=G.NC||r>=G.NR){$('read').textContent=ll.lat.toFixed(3)+'°N '+Math.abs(ll.lng).toFixed(3)+'°W, outside the mapped grid.';return;}
+ const i=(r*G.NC+c)*4,f=frac('forest',i),parts=ZIDS.filter(k=>frac(k,i)>=0.03).map(k=>ZNAME[k]+' '+Math.round(frac(k,i)*100)+'%');
+ $('read').textContent=ll.lat.toFixed(3)+'°N '+Math.abs(ll.lng).toFixed(3)+'°W, cell '+cellHa[r].toFixed(1)+' ha: forest '+Math.round(f*100)+'%'+(parts.length?'; '+parts.join(', '):'; no limited zone')+'.';}
+function clearTmp(){if(tmpLayer){mp.removeLayer(tmpLayer);tmpLayer=null;}}
+function clearVtx(){vtx.forEach(v=>mp.removeLayer(v));vtx=[];}
+function drawTmp(cur){clearTmp();const ll=pts.map(p=>[p[1],p[0]]);if(cur)ll.push([cur[1],cur[0]]);if(ll.length)tmpLayer=L.polyline(ll,{color:cvar('--ink-aoi'),weight:2,interactive:false}).addTo(mp);
+ clearVtx();pts.forEach((p,i)=>vtx.push(L.circleMarker([p[1],p[0]],{radius:i===0?6:4,color:cvar('--ink-aoi'),weight:2,fillColor:cvar('--surf'),fillOpacity:1,interactive:false}).addTo(mp)));}
+const HELP={state:'Whole state: every figure uses the full zone areas.',poly:'Click vertices. Click the first point, double click, or press Enter to finish. Backspace removes the last point, Esc cancels.',rect:'Click two opposite corners.',circle:'Click the center. Drag the slider to resize the circle around it.'};
+function setMode(m){mode=m;pts=[];rectStart=null;clearTmp();clearVtx();document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ mp.getContainer().style.cursor=m==='state'?'':'crosshair';
+ $('opts').innerHTML=(m==='circle'?`<label>Radius <input type="range" id="radr" min="1" max="150" step="1" value="${$('rad')?$('rad').value:10}"> <input type="number" id="rad" min="0.1" max="300" step="0.5" value="${$('rad')?$('rad').value:10}"> km</label>`:'')+'<span>'+HELP[m]+'</span>';
+ if(m==='circle'){const rr=$('radr'),rn=$('rad');rr.oninput=()=>{rn.value=rr.value;if(lastCircle)circleAOI();};rn.oninput=()=>{rr.value=rn.value;if(lastCircle)circleAOI();};}
+ if(m==='state')setAOI(null);}
+function finishPoly(){if(pts.length<3)return;const ring=pts.slice();ring.push(ring[0]);pts=[];clearTmp();clearVtx();setAOI([[ring]],'Drawn polygon');}
+function rectAOI(w,s,e,n){clearTmp();setAOI([[[[w,s],[e,s],[e,n],[w,n],[w,s]]]],'Rectangle');}
+function circleAOI(){const rk=+$('rad').value||10,lat=lastCircle.lat,lon=lastCircle.lon,ring=[],dl=rk/110.574,dn=rk/(111.32*Math.cos(lat*Math.PI/180));for(let i=0;i<=72;i++){const a=i/72*2*Math.PI;ring.push([lon+dn*Math.cos(a),lat+dl*Math.sin(a)]);}clearTmp();setAOI([[ring]],'Circle, '+rk+' km radius');}
+function polysFromGeoJSON(g){const out=[],add=geo=>{if(!geo)return;if(geo.type==='Polygon')out.push(geo.coordinates);else if(geo.type==='MultiPolygon')geo.coordinates.forEach(p=>out.push(p));else if(geo.type==='GeometryCollection')geo.geometries.forEach(add);else if(geo.type==='Feature')add(geo.geometry);else if(geo.type==='FeatureCollection')geo.features.forEach(add);};add(g);return out;}
+function computeAOI(polys){
+ const m=G.meta;let a=1e9,b=1e9,c_=-1e9,d_=-1e9;polys.forEach(p=>p.forEach(r=>r.forEach(q=>{a=Math.min(a,q[0]);c_=Math.max(c_,q[0]);b=Math.min(b,q[1]);d_=Math.max(d_,q[1]);})));
+ const c0=Math.max(0,Math.floor((a-m.lon0)/m.step)),c1=Math.min(G.NC-1,Math.floor((c_-m.lon0)/m.step)),r0=Math.max(0,Math.floor((m.lat1-d_)/m.step)),r1=Math.min(G.NR-1,Math.floor((m.lat1-b)/m.step));
+ const res={area:{z250:0,s75std:0,s75shade:0,gap12:0,pfo:0,forest:0},val:{z250:0,s75std:0,s75shade:0,gap12:0,pfo:0,forest:0},aoiHa:0};if(c1<c0||r1<r0)return res;
+ const w=c1-c0+1,h=r1-r0+1,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';
+ polys.forEach(p=>{x.beginPath();p.forEach(r=>{r.forEach((q,i)=>{const px=(q[0]-m.lon0)/m.step-c0,py=(m.lat1-q[1])/m.step-r0;i?x.lineTo(px,py):x.moveTo(px,py);});x.closePath();});x.fill('evenodd');});
+ const dt=x.getImageData(0,0,w,h).data;
+ for(let r=0;r<h;r++){const row=r0+r;for(let c=0;c<w;c++){const al=dt[(r*w+c)*4+3];if(!al)continue;const wt=al/255*cellHa[row],i=(row*G.NC+(c0+c))*4;res.aoiHa+=wt;const vd=G.vd?G.vd[row*G.NC+(c0+c)]:0;for(const k in res.area){const q=frac(k,i)*wt*cal[k];res.area[k]+=q;res.val[k]+=q*vd;}}}
+ return res;}
+function setAOI(polys,name){
+ if(aoiLayer){mp.removeLayer(aoiLayer);aoiLayer=null;}
+ if(!polys)AOI=null;
+ else{const r=computeAOI(polys);AOI={name,polys,area:r.area,val:r.val,aoiHa:r.aoiHa};
+  aoiLayer=L.geoJSON({type:'Feature',geometry:{type:'MultiPolygon',coordinates:polys}},{style:{color:cvar('--ink-aoi'),weight:2.5,dashArray:'7 4',fillColor:cvar('--ink-aoi'),fillOpacity:.05},interactive:false}).addTo(mp);}
+ schedule();}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('bClr').onclick=()=>{lastCircle=null;setMode('state');};
+$('bView').onclick=()=>{const b=mp.getBounds();setMode('state');rectAOI(b.getWest(),b.getSouth(),b.getEast(),b.getNorth());};
+$('bUndo').onclick=()=>{if(mode==='poly'&&pts.length){pts.pop();drawTmp();}};
+document.addEventListener('keydown',e=>{if(!mp||mode!=='poly'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='Escape'){pts=[];clearTmp();clearVtx();}else if(e.key==='Enter')finishPoly();else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();pts.pop();drawTmp();}});
+// ---------- shapefile upload and per-feature extraction ----------
+const GRID_BOX=[-71.2,42.9,-66.8,47.6];
+async function loadShape(files){
+ if(typeof shp==='undefined')throw new Error('the shapefile reader did not load');
+ const fl=[...files],ext=e=>fl.find(f=>f.name.toLowerCase().endsWith(e)),z=ext('.zip'),s=ext('.shp'),g=ext('.geojson')||ext('.json');let fcs;
+ if(z){const r=await shp(await z.arrayBuffer());fcs=Array.isArray(r)?r:[r];}
+ else if(s){const pj=ext('.prj'),db=ext('.dbf'),cp=ext('.cpg'),prj=pj?await pj.text():undefined,geoms=shp.parseShp(await s.arrayBuffer(),prj),props=db?shp.parseDbf(await db.arrayBuffer(),cp?(await cp.text()).trim():undefined):geoms.map(()=>({}));fcs=[shp.combine([geoms,props])];if(!pj)fcs.noprj=true;}
+ else if(g)fcs=[JSON.parse(await g.text())];
+ else throw new Error('choose a .zip, a GeoJSON file, or the .shp with its .dbf and .prj');
+ const feats=[];fcs.forEach(fc=>(fc.type==='FeatureCollection'?fc.features:[fc]).forEach(f=>feats.push(f)));
+ const items=[];let skipped=0,a=1e9,b=1e9,c_=-1e9,d_=-1e9;
+ feats.forEach((f,i)=>{const polys=polysFromGeoJSON(f);if(!polys.length){skipped++;return;}polys.forEach(p=>p.forEach(r=>r.forEach(q=>{a=Math.min(a,q[0]);c_=Math.max(c_,q[0]);b=Math.min(b,q[1]);d_=Math.max(d_,q[1]);})));items.push({i:items.length,props:f.properties||{},polys});});
+ if(!items.length)throw new Error('no polygon features found');
+ if(a<-180||c_>180||b<-90||d_>90)throw new Error('coordinates are not longitude and latitude; include the .prj so they can be converted');
+ if(c_<GRID_BOX[0]||a>GRID_BOX[2]||d_<GRID_BOX[1]||b>GRID_BOX[3])throw new Error('the features do not overlap Maine ('+a.toFixed(2)+' to '+c_.toFixed(2)+'°, '+b.toFixed(2)+' to '+d_.toFixed(2)+'°); check the .prj');
+ return {items,skipped,name:(z||s||g).name};}
+const NAMEKEY=/^(name|nam|town|site|parcel|owner|label|title|id|fid|objectid|stand)/i;
+async function handleFiles(files){
+ if(!files||!files.length)return;if(!G){$('mapnote').textContent='Wait for the zone grid to load, then upload again.';return;}
+ setTab('fe');$('fsum').textContent='Reading files...';$('fctl').hidden=false;
+ try{const r=await loadShape(files);
+  if(r.items.length>3000){r.items.length=3000;r.trunc=true;}
+  FEAT={items:r.items,skipped:r.skipped,name:r.name,trunc:r.trunc,sort:{k:'cost',d:-1},sel:-1,key:null,done:0};
+  const keys=Object.keys(r.items[0].props);FEAT.key=keys.find(k=>NAMEKEY.test(k))||keys[0]||null;
+  $('fname').innerHTML='<option value="">Feature number</option>'+keys.map(k=>`<option ${k===FEAT.key?'selected':''}>${k}</option>`).join('');
+  buildFeatLayers();await extractAll();
+ }catch(e){FEAT=null;$('fctl').hidden=true;$('drop').textContent='Could not read that: '+e.message+'. Try a zipped shapefile with its .prj, or GeoJSON in longitude and latitude.';}}
+function fname(it){const v=FEAT.key?it.props[FEAT.key]:null;return v!=null&&v!==''?String(v):'Feature '+(it.i+1);}
+function buildFeatLayers(){
+ if(featGroup){mp.removeLayer(featGroup);featGroup=null;}
+ featGroup=L.featureGroup().addTo(mp);
+ FEAT.items.forEach(it=>{const l=L.geoJSON({type:'Feature',geometry:{type:'MultiPolygon',coordinates:it.polys}},{style:{color:cvar('--ink-aoi'),weight:1,fillColor:cvar('--c-cost'),fillOpacity:.2}});
+  l.on('click',()=>selectFeat(it.i,true));l.on('mouseover',()=>{hoverRow(it.i,true)});l.on('mouseout',()=>hoverRow(it.i,false));it.layer=l;featGroup.addLayer(l);});
+ try{mp.fitBounds(featGroup.getBounds(),{padding:[20,20]});}catch(e){}}
+async function extractAll(){
+ const n=FEAT.items.length;for(let i=0;i<n;i+=6){for(let j=i;j<Math.min(n,i+6);j++){const it=FEAT.items[j],r=computeAOI(it.polys);it.area=r.area;it.val=r.val;it.aoiHa=r.aoiHa;}FEAT.done=Math.min(n,i+6);$('fsum').textContent='Extracting zone areas: '+FEAT.done+' of '+n;await new Promise(r=>setTimeout(r,0));}
+ featCalc();renderFeatTab();colorFeatures();}
+function classesFor(area,val){return thrApply((S.src==='ras'&&G&&G.V)?rasClasses(val,area):scaleClasses(area));}
+const CL=()=>thrApply(CL0());
+function featCalc(){if(!FEAT||FEAT.done<FEAT.items.length)return;const ps=S.p.payShare/100;
+ FEAT.items.forEach(it=>{const m=run(S.o,S.p,S.u,S.on,classesFor(it.area,it.val)),lim=it.area.z250+it.area.s75std+it.area.s75shade+it.area.gap12;it.lim=lim;it.limpct=it.area.forest>0?lim/it.area.forest*100:0;it.cost=m.cost;it.costha=m.areaHa>0?m.cost/m.areaHa:0;it.ben=m.benefit;it.be=m.breakEven;});}
+function metric(it){const k=$('fmet').value;return k==='costha'?it.costha:k==='limpct'?it.limpct:it.cost;}
+function colorFeatures(){if(!FEAT||!featGroup||FEAT.done<FEAT.items.length)return;const v=FEAT.items.map(metric),mx=Math.max(...v,1e-9);
+ FEAT.items.forEach((it,i)=>it.layer.setStyle({fillColor:cvar('--c-cost'),fillOpacity:0.08+0.6*(v[i]/mx),color:cvar('--ink-aoi'),weight:FEAT.sel===it.i?3:1}));}
+function updateMapColors(){if(FEAT&&featGroup)colorFeatures();}
+const FCOLS=[['n','Feature',0],['aoiHa','Area, ha'],['forest','Forest, ha'],['z250','250 ft, ha'],['s75std','75 ft std, ha'],['s75shade','75 ft shade, ha'],['gap12','GAP 1 and 2, ha'],['limpct','Limited, % of forest'],['cost','Annual cost, $'],['costha','Cost, $ ha⁻¹ yr⁻¹'],['ben','Annual benefit, $'],['be','Break-even carbon, $ Mg⁻¹']];
+const fv=(it,k)=>k==='n'?fname(it):k==='aoiHa'?it.aoiHa:['forest','z250','s75std','s75shade','gap12'].includes(k)?it.area[k]:it[k];
+function renderFeatTab(){
+ if(!FEAT){$('fctl').hidden=true;return;}$('fctl').hidden=false;
+ if(FEAT.done<FEAT.items.length)return;
+ const sk=FEAT.sort.k,sd=FEAT.sort.d,list=FEAT.items.slice().sort((x,y)=>{const a=fv(x,sk),b=fv(y,sk);if(a==null)return 1;if(b==null)return -1;return (typeof a==='string'?a.localeCompare(b):a-b)*sd;});
+ const show=list.slice(0,1000);
+ $('ftab').innerHTML=`<table><thead><tr>${FCOLS.map(c=>`<th class="s" data-k="${c[0]}">${c[1]}${sk===c[0]?(sd<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${show.map(it=>`<tr data-i="${it.i}" class="${FEAT.sel===it.i?'sel':''}"><td>${fname(it)}</td><td>${hx(it.aoiHa)}</td><td>${hx(it.area.forest)}</td><td>${hx(it.area.z250)}</td><td>${hx(it.area.s75std)}</td><td>${hx(it.area.s75shade)}</td><td>${hx(it.area.gap12)}</td><td>${it.limpct.toFixed(1)}%</td><td>${mo(it.cost)}</td><td>${it.costha.toFixed(1)}</td><td>${mo(it.ben)}</td><td>${it.be==null?'n/a':it.be.toFixed(0)}</td></tr>`).join('')}</tbody></table>`;
+ document.querySelectorAll('#ftab th.s').forEach(th=>th.onclick=()=>{const k=th.dataset.k;FEAT.sort=FEAT.sort.k===k?{k,d:-FEAT.sort.d}:{k,d:k==='n'?1:-1};renderFeatTab();});
+ document.querySelectorAll('#ftab tbody tr').forEach(tr=>{const i=+tr.dataset.i;tr.onclick=()=>selectFeat(i,false);tr.onmouseenter=()=>hoverRow(i,true,true);tr.onmouseleave=()=>hoverRow(i,false,true);});
+ const tot=FEAT.items.reduce((a,it)=>a+it.cost,0);
+ $('fsum').innerHTML=`<b>${FEAT.items.length}</b> features from ${FEAT.name}${FEAT.skipped?', '+FEAT.skipped+' non-polygon skipped':''}${FEAT.trunc?', first 3000 kept':''}. Combined annual cost ${mo(tot)}.`;
+ $('fnote').textContent='Costs use the route, stock estimate, zones and inputs set on the left, before any public incentive share, with the statewide mean FIA volume per hectare for each zone. Click a column to sort and a row to make it the area of interest.'+(list.length>1000?' Table shows the first 1,000 rows; the copied CSV has all.':'');}
+function hoverRow(i,on,fromRow){const it=FEAT&&FEAT.items[i];if(!it||!it.layer)return;it.layer.setStyle({weight:on?3:(FEAT.sel===i?3:1)});if(fromRow&&on)it.layer.bringToFront();
+ if(!fromRow){document.querySelectorAll('#ftab tbody tr').forEach(tr=>tr.classList.toggle('sel',FEAT.sel===+tr.dataset.i||(on&&+tr.dataset.i===i)));}}
+function selectFeat(i,fromMap){const it=FEAT.items[i];FEAT.sel=i;setMode('state');setAOI(it.polys,fname(it));if(!fromMap||true){try{mp.fitBounds(it.layer.getBounds(),{padding:[30,30]});}catch(e){}}colorFeatures();renderFeatTab();}
+$('fname').onchange=e=>{FEAT.key=e.target.value||null;renderFeatTab();};
+$('fmet').onchange=colorFeatures;
+$('fall').onclick=()=>{FEAT.sel=-1;setMode('state');setAOI(FEAT.items.flatMap(it=>it.polys),'All '+FEAT.items.length+' features');colorFeatures();};
+$('fclr').onclick=()=>{if(featGroup){mp.removeLayer(featGroup);featGroup=null;}FEAT=null;$('fctl').hidden=true;$('drop').textContent=DROPTXT;setMode('state');};
+$('fcsv').onclick=()=>{const q=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const rows=[FCOLS.map(c=>c[1]).join(',')].concat(FEAT.items.map(it=>FCOLS.map(c=>{const v=fv(it,c[0]);return v==null?'':q(typeof v==='number'?(c[0]==='limpct'||c[0]==='costha'||c[0]==='be'?v.toFixed(2):Math.round(v)):v)}).join(',')));copyText(rows.join('\n'),$('fcsv'),'Copied '+FEAT.items.length+' rows');};
+const DROPTXT=$('drop').textContent;
+$('bUp').onclick=()=>$('shpin').click();$('shpin').onchange=e=>{handleFiles(e.target.files);e.target.value='';};
+['dragenter','dragover'].forEach(ev=>document.body.addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$('drop').classList.add('over');}}));
+['dragleave','drop'].forEach(ev=>document.body.addEventListener(ev,e=>{if(ev==='dragleave'&&e.relatedTarget)return;$('drop').classList.remove('over');}));
+document.body.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();handleFiles(e.dataTransfer.files);}});
+
+// ---------- place search and saved views ----------
+const TOWNS=[['Portland',43.66,-70.26],['Augusta',44.31,-69.78],['Bangor',44.80,-68.77],['Lewiston',44.10,-70.21],['Millinocket',45.66,-68.71],['Greenville',45.46,-69.59],['Rangeley',44.96,-70.64],['Presque Isle',46.68,-68.02],['Fort Kent',47.26,-68.59],['Houlton',46.13,-67.84],['Calais',45.19,-67.28],['Machias',44.72,-67.45],['Bar Harbor',44.39,-68.20],['Ellsworth',44.54,-68.42],['Rockland',44.10,-69.11],['Waterville',44.55,-69.63],['Skowhegan',44.77,-69.72],['Farmington',44.67,-70.15],['Dover-Foxcroft',45.18,-69.23],['Jackman',45.63,-70.25],['Rumford',44.55,-70.55],['Lincoln',45.36,-68.50],['Caribou',46.86,-68.01],['Baxter State Park',45.92,-68.92],['Moosehead Lake',45.65,-69.70],['Allagash',47.07,-69.05]];
+$('towns').innerHTML=TOWNS.map(t=>`<option value="${t[0]}">`).join('');
+$('place').onchange=()=>{const raw=$('place').value.trim(),q=raw.toLowerCase();if(BND.names.length){const m=raw.match(/^(.*?)(?: \((.*)\))?$/),nm=m[1].toLowerCase(),co=(m[2]||'').toLowerCase();const hit=BND.names.find(x=>x.n.toLowerCase()===nm&&(!co||x.c.toLowerCase()===co))||BND.names.find(x=>x.n.toLowerCase().startsWith(nm));if(hit){const f=BND.lay[hit.n+'|'+hit.c];const L2=L.geoJSON(f.geometry);mp.flyToBounds(L2.getBounds(),{padding:[30,30],duration:1.1});return;}}const t=TOWNS.find(x=>x[0].toLowerCase()===q)||TOWNS.find(x=>x[0].toLowerCase().startsWith(q));if(t&&q){mp.flyTo([t[1],t[2]],10,{duration:1.1});}};
+let VIEWS=[];function renderViews(){$('views').innerHTML=VIEWS.map((v,i)=>`<span><button data-i="${i}">${v.n}</button><button class="x" data-x="${i}" aria-label="Remove ${v.n}">x</button></span>`).join('');
+ document.querySelectorAll('#views button[data-i]').forEach(b=>b.onclick=()=>{const v=VIEWS[+b.dataset.i];mp.flyTo(v.c,v.z,{duration:0.9});});
+ document.querySelectorAll('#views button[data-x]').forEach(b=>b.onclick=()=>{VIEWS.splice(+b.dataset.x,1);renderViews();});}
+$('bSave').onclick=()=>{if(VIEWS.length>=8)VIEWS.shift();const c=mp.getCenter();VIEWS.push({n:'View '+(VIEWS.length?(+VIEWS[VIEWS.length-1].n.split(' ')[1]+1):1),c:[c.lat,c.lng],z:mp.getZoom()});renderViews();};
+
+// ---------- counties, towns and townships ----------
+let BND={c:null,t:null,names:[]};
+function polysOf(g){return g.type==='Polygon'?[g.coordinates]:g.coordinates;}
+async function initBnd(){try{
+ const [c,t]=await Promise.all([fetch('data/me_counties.geojson').then(r=>r.json()),fetch('data/me_towns.geojson').then(r=>r.json())]);
+ c.features=c.features.filter(f=>f.properties.n&&f.properties.n.trim());
+ const mk=(fc,style,label)=>L.geoJSON(fc,{style,onEachFeature:(f,l)=>{const p=f.properties,nm=label(p);l.bindTooltip(nm,{sticky:true,direction:'top'});l.on('click',()=>{if(mode!=='state')return;setAOI(polysOf(f.geometry),nm);try{mp.fitBounds(l.getBounds(),{padding:[30,30]});}catch(e){}});}});
+ BND.c=mk(c,{color:'#9a5b13',weight:1.6,fill:true,fillOpacity:0,opacity:.9},p=>p.n+' County');
+ BND.t=mk(t,{color:'#7d5ba6',weight:.7,fill:true,fillOpacity:0,opacity:.75},p=>p.n+(p.u?' (unorganized territory), ':', ')+p.c+' County');
+ BND.names=t.features.map(f=>({n:f.properties.n,c:f.properties.c,l:null})).concat(c.features.map(f=>({n:f.properties.n+' County',c:'',l:null})));
+ BND.lay={};t.features.forEach(f=>BND.lay[f.properties.n+'|'+f.properties.c]=f);c.features.forEach(f=>BND.lay[f.properties.n+' County|']=f);
+ $('towns').innerHTML=BND.names.map(x=>`<option value="${x.n}${x.c?' ('+x.c+')':''}">`).join('');
+ setBnd();}catch(e){console.warn('boundaries not loaded');}}
+function setBnd(){if(!BND.c)return;[['lyC',BND.c],['lyT',BND.t]].forEach(([id,l])=>{if($(id).checked){if(!mp.hasLayer(l))l.addTo(mp);}else if(mp.hasLayer(l))mp.removeLayer(l);});if(mp.hasLayer(BND.c)&&mp.hasLayer(BND.t))BND.t.bringToFront();}
+$('lyC').onchange=setBnd;$('lyT').onchange=setBnd;
+// ---------- init ----------
+if(innerWidth<=900)document.querySelectorAll('details.sec').forEach((d,i)=>{if(i>0)d.open=false;});
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+
+let SPWD=null;
+document.querySelectorAll('#spwSeg button').forEach(b=>b.onclick=()=>{if(b.dataset.w==='1'&&!SPWD)return;S.spw=+b.dataset.w;SPW=S.spw?SPWD.zones:null;sync();schedule();if(AOI)renderAOItab();});
+async function initSpecies(){try{const d=await (await fetch('data/ch21_species_zone_AGG.json')).json();const Z=[['z250','250 ft zone'],['s75std','75 ft standard'],['s75shade','75 ft shade'],['gap12','GAP 1 and 2'],['pfo','Forested wetland'],['free','Not limited'],['forest','All forest']];
+ SPWD=d.price_index;const sb=document.getElementById('spwB');if(sb&&!SPWD)sb.disabled=true;
+ const nm=d.names.map(n=>n.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()));
+ $('sptab').innerHTML='<thead><tr><th>Zone</th>'+nm.map(n=>'<th>'+n+'</th>').join('')+'<th>Ten species, %</th></tr></thead><tbody>'+Z.map(z=>'<tr><td>'+z[1]+'</td>'+d.zones[z[0]].map(v=>'<td>'+v.toFixed(1)+'</td>').join('')+'<td>'+d.ten_species_total[z[0]].toFixed(1)+'</td></tr>').join('')+'</tbody>';
+ $('spnote').textContent='Mean share of live aboveground biomass, % (10 m statewide species biomass share maps, released species only, aggregated to the 0.002 degree map grid and weighted by zone area). The ten species cover about 69% of biomass statewide; the rest is other species. Maps are modeled, not inventory: held-out R2 of 0.20 or more per species. Descriptive only: stumpage and carbon in the cost model still use the statewide FIA product mix.';}catch(e){$('spnote').textContent='Species table not loaded.';}}
+async function initThr(){try{const r=await fetch('data/ch21_stream_stress_AGG.json');THR=await r.json();}catch(e){THR=null;}}
+async function initBoot(){
+ const B=await (await fetch('data/fia_ch21_boot_AGG.json')).json(),o=B.stock_Mm3.order,reps=B.stock_Mm3.reps;
+ DATA.classes.forEach(c=>{const j=o.indexOf(c.id==='pfo'?'pfo_exempt':c.id),col=reps.map(r=>r[j]);c.vol=[pct(col,0.025),B.stock_Mm3.point[j],pct(col,0.975)];});
+ const rnd=mulberry(20261214),rf=[];for(let b=0;b<B.B;b++){let u=0,v=0;while(!u)u=rnd();v=rnd();const z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);rf.push(Math.max(0.05,1+CVR*z));}
+ REP={B:B.B,caps:B.caps,tighten:B.tighten,stock:reps,zones:B.zones,src:'fia',rf};
+ $('bootn').textContent=B.B.toLocaleString()+' draws over '+B.n_union_plots.toLocaleString()+' plots';
+}
+initMap();setMode('state');buildLegend();sync();
+initThr().then(()=>sync());initBnd();initSpecies();initBoot().catch(e=>{$('mapnote').textContent='Bootstrap intervals failed to load ('+e.message+'). Showing stress bounds.';}).then(()=>draw());
+initGrid().then(()=>{renderOverlay();renderAOItab();draw();}).catch(e=>{$('mapnote').textContent='Zone grid failed to load ('+e.message+'). The cost model still runs for the whole state.';});
+</script></body></html>
