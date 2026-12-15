@@ -36,7 +36,7 @@ function repShare(zoneId, option, p){
   if(option===2) return interp(REP.tighten, h.F2[REPB], p.tighten);
   const cap=(option===1?0.40:p.opt3Cap/100)-p.tighten/100; return interp(REP.caps, h.F1[REPB], Math.max(cap,0.10));
 }
-function repVol(c){ return REP.src==='ras' ? c.vol[1]*REP.rf[REPB] : REP.stock[REPB][ZI[c.id]]*(c.af||1); }
+function repVol(c){ return REP.src==='ras' ? c.vol[1]*REP.rf[REPB] : REP.stock[REPB][ZI[c.id]]*(c.af==null?1:c.af); }
 function pct(a,q){ const s=a.filter(Number.isFinite).sort((x,y)=>x-y); if(!s.length) return null; const i=q*(s.length-1),lo=Math.floor(i),hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo); }
 function bootAll(option, p, on, cls){
   if(!REP) return null;
