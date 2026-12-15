@@ -8,7 +8,7 @@ const DATA = {
     {id:'z250', name:'250 ft zone', area:457300, vol:[33.32,40.70,48.59], on:true},
     {id:'s75std', name:'75 ft zone, standard', area:73400, vol:[4.93,8.76,13.22], on:true},
     {id:'s75shade', name:'75 ft zone, shade only', area:83300, vol:[3.12,5.65,8.61], on:false},
-    {id:'gap12', name:'GAP 1 and 2', area:415200, vol:[42.65,51.78,61.65], on:true},
+    {id:'gap12', name:'GAP 1 and 2', area:415200, vol:[42.65,51.78,61.65], on:false},
     {id:'pfo', name:'Forested wetland (exempt)', area:405600, vol:[30.64,37.61,45.39], on:false, exempt:true}
   ],
   hz:{z250:'z250', s75std:'s75std', s75shade:'s75shade', gap12:'gap12', pfo:'pfo_exempt'}
