@@ -1,0 +1,296 @@
+{
+ "coarse": {
+  "z250": {
+   "own": {
+    "smd_before": -0.10307556775335358,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.22622788093060808,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": -0.15589633415597212,
+    "smd_after": -0.10011903637758962
+   },
+   "wet": {
+    "smd_before": 0.49081333262336563,
+    "smd_after": 0.47109753141483296
+   },
+   "ba1c": {
+    "smd_before": 0.13852402216628482,
+    "smd_after": 0.025926833648857135
+   },
+   "remp": {
+    "smd_before": -0.0836025213594344,
+    "smd_after": -0.08003119361065439
+   },
+   "county_tv_after": 0.18442123455615728,
+   "n_zone_matched": 522,
+   "n_control_eff": 6324.251790458753
+  },
+  "s75std": {
+   "own": {
+    "smd_before": 0.05819212875385017,
+    "smd_after": -1.0201781213280133e-15
+   },
+   "ftg": {
+    "smd_before": -0.2093909839353882,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": 0.13947517645150023,
+    "smd_after": 0.1893270502523111
+   },
+   "wet": {
+    "smd_before": 0.24311601291681487,
+    "smd_after": 0.22065451615627255
+   },
+   "ba1c": {
+    "smd_before": 0.17192115626474783,
+    "smd_after": 0.041522100358969534
+   },
+   "remp": {
+    "smd_before": -0.0539168397466444,
+    "smd_after": -0.05169821480798197
+   },
+   "county_tv_after": 0.2919189234374827,
+   "n_zone_matched": 99,
+   "n_control_eff": 6293.126268368912
+  },
+  "s75shade": {
+   "own": {
+    "smd_before": 0.06524736711194856,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.4521288831885537,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": -0.005736389113936321,
+    "smd_after": 0.041331848039902
+   },
+   "wet": {
+    "smd_before": 0.42306258248026857,
+    "smd_after": 0.3979632291327501
+   },
+   "ba1c": {
+    "smd_before": 0.11219556419442489,
+    "smd_after": 0.0353596608386737
+   },
+   "remp": {
+    "smd_before": 0.029618463093723766,
+    "smd_after": 0.03049860633410172
+   },
+   "county_tv_after": 0.19655706822855695,
+   "n_zone_matched": 77,
+   "n_control_eff": 6556.981676089773
+  },
+  "rule_zones": {
+   "own": {
+    "smd_before": -0.0673086327244097,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.24652016007965488,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": -0.09134547433895028,
+    "smd_after": -0.03771121396751209
+   },
+   "wet": {
+    "smd_before": 0.4530784642331439,
+    "smd_after": 0.4325953118603397
+   },
+   "ba1c": {
+    "smd_before": 0.1406459223159974,
+    "smd_after": 0.02931745085420495
+   },
+   "remp": {
+    "smd_before": -0.06609864697396468,
+    "smd_after": -0.06302923718534151
+   },
+   "county_tv_after": 0.13001999191767633,
+   "n_zone_matched": 698,
+   "n_control_eff": 6617.850484914285
+  },
+  "pfo_exempt_placebo": {
+   "own": {
+    "smd_before": -0.023035982585591475,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.4504566404583935,
+    "smd_after": 3.2272893431516625e-16
+   },
+   "slp": {
+    "smd_before": -0.5355474686958228,
+    "smd_after": -0.4755828660492419
+   },
+   "wet": {
+    "smd_before": 1.057185555447819,
+    "smd_after": 1.0402730334376664
+   },
+   "ba1c": {
+    "smd_before": 0.2053914196491925,
+    "smd_after": 0.03855932353306453
+   },
+   "remp": {
+    "smd_before": 0.10318717928014431,
+    "smd_after": 0.11611942856523677
+   },
+   "county_tv_after": 0.15692330030473922,
+   "n_zone_matched": 530,
+   "n_control_eff": 6867.222624269971
+  }
+ },
+ "fine": {
+  "z250": {
+   "own": {
+    "smd_before": -0.10307556775335358,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.22622788093060808,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": -0.15589633415597212,
+    "smd_after": 0.0
+   },
+   "wet": {
+    "smd_before": 0.49081333262336563,
+    "smd_after": 0.0
+   },
+   "ba1c": {
+    "smd_before": 0.13852402216628482,
+    "smd_after": 0.03828530235036266
+   },
+   "remp": {
+    "smd_before": -0.0836025213594344,
+    "smd_after": -0.14527329719908136
+   },
+   "county_tv_after": 0.0,
+   "n_zone_matched": 485,
+   "n_control_eff": 1765.566356775065
+  },
+  "s75std": {
+   "own": {
+    "smd_before": 0.05819212875385017,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.2093909839353882,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": 0.13947517645150023,
+    "smd_after": 0.0
+   },
+   "wet": {
+    "smd_before": 0.24311601291681487,
+    "smd_after": 0.0
+   },
+   "ba1c": {
+    "smd_before": 0.17192115626474783,
+    "smd_after": 0.05995730663573293
+   },
+   "remp": {
+    "smd_before": -0.0539168397466444,
+    "smd_after": -0.09487999131444197
+   },
+   "county_tv_after": 0.0,
+   "n_zone_matched": 95,
+   "n_control_eff": 937.528454850406
+  },
+  "s75shade": {
+   "own": {
+    "smd_before": 0.06524736711194856,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.4521288831885537,
+    "smd_after": 1.09195863962906e-16
+   },
+   "slp": {
+    "smd_before": -0.005736389113936321,
+    "smd_after": 7.606461824536318e-17
+   },
+   "wet": {
+    "smd_before": 0.42306258248026857,
+    "smd_after": 1.0710244550374114e-16
+   },
+   "ba1c": {
+    "smd_before": 0.11219556419442489,
+    "smd_after": 0.0750799181220906
+   },
+   "remp": {
+    "smd_before": 0.029618463093723766,
+    "smd_after": -0.011309787036533256
+   },
+   "county_tv_after": 0.0,
+   "n_zone_matched": 74,
+   "n_control_eff": 672.1209646725682
+  },
+  "rule_zones": {
+   "own": {
+    "smd_before": -0.0673086327244097,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.24652016007965488,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": -0.09134547433895028,
+    "smd_after": 0.0
+   },
+   "wet": {
+    "smd_before": 0.4530784642331439,
+    "smd_after": 0.0
+   },
+   "ba1c": {
+    "smd_before": 0.1406459223159974,
+    "smd_after": 0.04583149921912247
+   },
+   "remp": {
+    "smd_before": -0.06609864697396468,
+    "smd_after": -0.12195924058479048
+   },
+   "county_tv_after": 0.0,
+   "n_zone_matched": 654,
+   "n_control_eff": 2454.4368605365344
+  },
+  "pfo_exempt_placebo": {
+   "own": {
+    "smd_before": -0.023035982585591475,
+    "smd_after": 0.0
+   },
+   "ftg": {
+    "smd_before": -0.4504566404583935,
+    "smd_after": 0.0
+   },
+   "slp": {
+    "smd_before": -0.5355474686958228,
+    "smd_after": 0.0
+   },
+   "wet": {
+    "smd_before": 1.057185555447819,
+    "smd_after": 0.0
+   },
+   "ba1c": {
+    "smd_before": 0.2053914196491925,
+    "smd_after": -0.01685306052848237
+   },
+   "remp": {
+    "smd_before": 0.10318717928014431,
+    "smd_after": 0.1701861920566149
+   },
+   "county_tv_after": 0.0,
+   "n_zone_matched": 458,
+   "n_control_eff": 785.2216333767827
+  }
+ }
+}
