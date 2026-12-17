@@ -7,3 +7,5 @@ Data are aggregates only: zone totals, plot-cluster bootstrap draws, gridded zon
 Status: draft. Inputs without a published source are flagged on the page. Public release under the University of Maine name needs a MarCom check.
 
 Value layer: CONUS standing value v7.0.0, doi 10.5281/zenodo.23110262 (CC-BY).
+
+Update 15 December 2026: the page's limits text now carries the matched additionality comparison (coarse and fine match, exempt wetland placebo, balance), the value reconciliation and the 30 m area check. Scripts and run notes are in `scripts/ch21/`; see the repository README for the summary.
